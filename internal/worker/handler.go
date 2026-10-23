@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+
+	"trustwera/internal/auth"
 )
 
 // Handler handles HTTP requests for worker profile endpoints.
@@ -57,18 +59,38 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		workers = []WorkerProfile{}
 	}
 
+	user, _ := auth.UserFromContext(r.Context())
+	if user == nil {
+		for i := range workers {
+			workers[i].Phone = nil
+		}
+	}
+
 	writeJSON(w, http.StatusOK, workers)
 }
 
 // Create handles POST /api/workers.
-// It decodes the JSON body, validates the input, and registers a new worker profile.
+// It requires an authenticated user with role worker and registers a new worker profile.
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
+	user, ok := auth.UserFromContext(r.Context())
+	if !ok || user == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	if user.Role != auth.RoleWorker {
+		writeError(w, http.StatusForbidden, "only workers can register a worker profile")
+		return
+	}
+
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 	var input RegisterWorkerInput
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
+
+	// Always bind profile to the authenticated session user
+	input.UserID = user.ID
 
 	id, err := h.service.RegisterWorker(r.Context(), input)
 	if err != nil {
@@ -107,6 +129,11 @@ func (h *Handler) GetByID(w http.ResponseWriter, r *http.Request) {
 		log.Printf("failed to get worker %d: %v", id, err)
 		writeError(w, http.StatusInternalServerError, "failed to get worker profile")
 		return
+	}
+
+	user, _ := auth.UserFromContext(r.Context())
+	if user == nil {
+		worker.Phone = nil
 	}
 
 	writeJSON(w, http.StatusOK, worker)

@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"trustwera/internal/auth"
 )
 
 type mockRepository struct {
@@ -181,6 +183,44 @@ func TestHandler_List(t *testing.T) {
 }
 
 func TestHandler_Create(t *testing.T) {
+	workerUser := &auth.User{
+		ID:       1,
+		FullName: "Fundi John",
+		Email:    "fundi@example.com",
+		Role:     auth.RoleWorker,
+	}
+	clientUser := &auth.User{
+		ID:       2,
+		FullName: "Client Alice",
+		Email:    "alice@example.com",
+		Role:     auth.RoleClient,
+	}
+
+	t.Run("returns 401 Unauthorized when unauthenticated", func(t *testing.T) {
+		handler := NewHandler(NewService(&mockRepository{}))
+		req := httptest.NewRequest(http.MethodPost, "/api/workers", bytes.NewBufferString(`{"location_area":"Kilimani","skill_ids":[1]}`))
+		rec := httptest.NewRecorder()
+
+		handler.Create(rec, req)
+
+		if rec.Code != http.StatusUnauthorized {
+			t.Fatalf("expected status 401, got %d", rec.Code)
+		}
+	})
+
+	t.Run("returns 403 Forbidden when authenticated as client role", func(t *testing.T) {
+		handler := NewHandler(NewService(&mockRepository{}))
+		req := httptest.NewRequest(http.MethodPost, "/api/workers", bytes.NewBufferString(`{"location_area":"Kilimani","skill_ids":[1]}`))
+		req = req.WithContext(auth.WithUser(req.Context(), clientUser))
+		rec := httptest.NewRecorder()
+
+		handler.Create(rec, req)
+
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("expected status 403, got %d", rec.Code)
+		}
+	})
+
 	t.Run("returns 201 with new ID on success", func(t *testing.T) {
 		repo := &mockRepository{
 			createFunc: func(ctx context.Context, profile *WorkerProfile, skillIDs []int64) (int64, error) {
@@ -190,11 +230,11 @@ func TestHandler_Create(t *testing.T) {
 		handler := NewHandler(NewService(repo))
 
 		body := `{
-			"user_id": 1,
 			"location_area": "Kilimani",
 			"skill_ids": [1, 2]
 		}`
 		req := httptest.NewRequest(http.MethodPost, "/api/workers", bytes.NewBufferString(body))
+		req = req.WithContext(auth.WithUser(req.Context(), workerUser))
 		rec := httptest.NewRecorder()
 
 		handler.Create(rec, req)
@@ -215,6 +255,7 @@ func TestHandler_Create(t *testing.T) {
 		handler := NewHandler(NewService(&mockRepository{}))
 
 		req := httptest.NewRequest(http.MethodPost, "/api/workers", bytes.NewBufferString("invalid json"))
+		req = req.WithContext(auth.WithUser(req.Context(), workerUser))
 		rec := httptest.NewRecorder()
 
 		handler.Create(rec, req)
@@ -228,8 +269,9 @@ func TestHandler_Create(t *testing.T) {
 		handler := NewHandler(NewService(&mockRepository{}))
 
 		// missing skill_ids and location_area
-		body := `{"user_id": 1}`
+		body := `{}`
 		req := httptest.NewRequest(http.MethodPost, "/api/workers", bytes.NewBufferString(body))
+		req = req.WithContext(auth.WithUser(req.Context(), workerUser))
 		rec := httptest.NewRecorder()
 
 		handler.Create(rec, req)
@@ -255,11 +297,11 @@ func TestHandler_Create(t *testing.T) {
 		handler := NewHandler(NewService(repo))
 
 		body := `{
-			"user_id": 1,
 			"location_area": "Kilimani",
 			"skill_ids": [1]
 		}`
 		req := httptest.NewRequest(http.MethodPost, "/api/workers", bytes.NewBufferString(body))
+		req = req.WithContext(auth.WithUser(req.Context(), workerUser))
 		rec := httptest.NewRecorder()
 
 		handler.Create(rec, req)
@@ -285,11 +327,11 @@ func TestHandler_Create(t *testing.T) {
 		handler := NewHandler(NewService(repo))
 
 		body := `{
-			"user_id": 1,
 			"location_area": "Kilimani",
 			"skill_ids": [1]
 		}`
 		req := httptest.NewRequest(http.MethodPost, "/api/workers", bytes.NewBufferString(body))
+		req = req.WithContext(auth.WithUser(req.Context(), workerUser))
 		rec := httptest.NewRecorder()
 
 		handler.Create(rec, req)
@@ -402,6 +444,57 @@ func TestHandler_GetByID(t *testing.T) {
 		}
 		if resp["error"] != "failed to get worker profile" {
 			t.Errorf("expected generic error message, got %q", resp["error"])
+		}
+	})
+
+	t.Run("strips phone when signed out, retains phone when signed in", func(t *testing.T) {
+		phone := "+254712345678"
+		authWorkerRepo := &mockRepository{
+			getByIDFunc: func(ctx context.Context, id int64) (*WorkerProfile, error) {
+				return &WorkerProfile{
+					ID:           10,
+					UserID:       1,
+					FullName:     "Peter Fundi",
+					Phone:        &phone,
+					LocationArea: "Westlands",
+				}, nil
+			},
+		}
+		authWorkerHandler := NewHandler(NewService(authWorkerRepo))
+		authMux := http.NewServeMux()
+		authMux.HandleFunc("GET /api/workers/{id}", authWorkerHandler.GetByID)
+
+		// 1. Signed-out request
+		unauthReq := httptest.NewRequest(http.MethodGet, "/api/workers/10", nil)
+		unauthRec := httptest.NewRecorder()
+		authMux.ServeHTTP(unauthRec, unauthReq)
+
+		if unauthRec.Code != http.StatusOK {
+			t.Fatalf("expected 200 OK, got %d", unauthRec.Code)
+		}
+		var unauthResp map[string]any
+		if err := json.Unmarshal(unauthRec.Body.Bytes(), &unauthResp); err != nil {
+			t.Fatalf("failed to decode response: %v", err)
+		}
+		if _, hasPhone := unauthResp["phone"]; hasPhone {
+			t.Errorf("expected phone to be omitted/nil for signed-out request, got %v", unauthResp["phone"])
+		}
+
+		// 2. Signed-in request
+		authReq := httptest.NewRequest(http.MethodGet, "/api/workers/10", nil)
+		authReq = authReq.WithContext(auth.WithUser(authReq.Context(), &auth.User{ID: 99, Role: auth.RoleClient}))
+		authRec := httptest.NewRecorder()
+		authMux.ServeHTTP(authRec, authReq)
+
+		if authRec.Code != http.StatusOK {
+			t.Fatalf("expected 200 OK, got %d", authRec.Code)
+		}
+		var authResp map[string]any
+		if err := json.Unmarshal(authRec.Body.Bytes(), &authResp); err != nil {
+			t.Fatalf("failed to decode response: %v", err)
+		}
+		if authResp["phone"] != phone {
+			t.Errorf("expected phone %q for signed-in request, got %v", phone, authResp["phone"])
 		}
 	})
 }

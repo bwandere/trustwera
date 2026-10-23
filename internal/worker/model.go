@@ -23,6 +23,10 @@ type WorkerProfile struct {
 	CreatedAt       time.Time `json:"created_at"`
 	UpdatedAt       time.Time `json:"updated_at"`
 
+	// User details joined from users table
+	FullName string  `json:"full_name"`
+	Phone    *string `json:"phone,omitempty"`
+
 	// Skills represents the worker's skills loaded via the worker_skills join table.
 	Skills []Skill `json:"skills"`
 }

@@ -116,10 +116,13 @@ func (r *postgresRepository) GetByID(ctx context.Context, id int64) (*WorkerProf
 			wp.profile_photo_url,
 			wp.created_at,
 			wp.updated_at,
+			COALESCE(u.full_name, ''),
+			u.phone,
 			s.id,
 			s.name,
 			s.category
 		FROM worker_profiles wp
+		LEFT JOIN users u ON u.id = wp.user_id
 		LEFT JOIN worker_skills ws ON ws.worker_profile_id = wp.id
 		LEFT JOIN skills s ON s.id = ws.skill_id
 		WHERE wp.id = $1
@@ -137,6 +140,7 @@ func (r *postgresRepository) GetByID(ctx context.Context, id int64) (*WorkerProf
 	for rows.Next() {
 		var (
 			p             WorkerProfile
+			userPhone     *string
 			skillID       *int64
 			skillName     *string
 			skillCategory *string
@@ -154,6 +158,8 @@ func (r *postgresRepository) GetByID(ctx context.Context, id int64) (*WorkerProf
 			&p.ProfilePhotoURL,
 			&p.CreatedAt,
 			&p.UpdatedAt,
+			&p.FullName,
+			&userPhone,
 			&skillID,
 			&skillName,
 			&skillCategory,
@@ -161,6 +167,7 @@ func (r *postgresRepository) GetByID(ctx context.Context, id int64) (*WorkerProf
 		if err != nil {
 			return nil, fmt.Errorf("failed to scan worker profile row: %w", err)
 		}
+		p.Phone = userPhone
 
 		if profile == nil {
 			p.Skills = make([]Skill, 0)
@@ -200,10 +207,13 @@ const baseListQuery = `
 		wp.profile_photo_url,
 		wp.created_at,
 		wp.updated_at,
+		COALESCE(u.full_name, ''),
+		u.phone,
 		s.id,
 		s.name,
 		s.category
 	FROM worker_profiles wp
+	LEFT JOIN users u ON u.id = wp.user_id
 	LEFT JOIN worker_skills ws ON ws.worker_profile_id = wp.id
 	LEFT JOIN skills s ON s.id = ws.skill_id
 `
@@ -253,6 +263,7 @@ func (r *postgresRepository) List(ctx context.Context, filters WorkerFilters) ([
 	for rows.Next() {
 		var (
 			p             WorkerProfile
+			userPhone     *string
 			skillID       *int64
 			skillName     *string
 			skillCategory *string
@@ -270,6 +281,8 @@ func (r *postgresRepository) List(ctx context.Context, filters WorkerFilters) ([
 			&p.ProfilePhotoURL,
 			&p.CreatedAt,
 			&p.UpdatedAt,
+			&p.FullName,
+			&userPhone,
 			&skillID,
 			&skillName,
 			&skillCategory,
@@ -277,6 +290,7 @@ func (r *postgresRepository) List(ctx context.Context, filters WorkerFilters) ([
 		if err != nil {
 			return nil, fmt.Errorf("failed to scan worker profile row: %w", err)
 		}
+		p.Phone = userPhone
 
 		existing, exists := profileMap[p.ID]
 		if !exists {

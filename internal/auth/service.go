@@ -55,14 +55,18 @@ type Service struct {
 	jwtSecret []byte
 }
 
-// NewService creates a new auth service, failing if the JWT secret is too short.
+// NewService creates a new auth service, failing if the JWT secret is too short or contains placeholder values.
 func NewService(repo Repository, jwtSecret string) (*Service, error) {
-	if len(strings.TrimSpace(jwtSecret)) < MinSecretLen {
+	trimmed := strings.TrimSpace(jwtSecret)
+	if len(trimmed) < MinSecretLen {
 		return nil, fmt.Errorf("JWT_SECRET must be at least %d characters long", MinSecretLen)
+	}
+	if strings.Contains(trimmed, "replace-with") || strings.Contains(trimmed, "CHANGE_ME") {
+		return nil, errors.New("JWT_SECRET must not contain placeholder values ('replace-with' or 'CHANGE_ME')")
 	}
 	return &Service{
 		repo:      repo,
-		jwtSecret: []byte(strings.TrimSpace(jwtSecret)),
+		jwtSecret: []byte(trimmed),
 	}, nil
 }
 

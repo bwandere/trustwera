@@ -94,6 +94,31 @@ func setupTestAuth(t *testing.T) (*Service, *Handler, *Middleware, *mockAuthRepo
 	return svc, handler, mw, repo
 }
 
+func TestService_JWTSecretValidation(t *testing.T) {
+	repo := newMockAuthRepo()
+
+	tests := []struct {
+		name    string
+		secret  string
+		wantErr bool
+	}{
+		{"Too short", "short-secret", true},
+		{"Placeholder replace-with", "replace-with-at-least-32-chars-secret-key-12345", true},
+		{"Placeholder CHANGE_ME", "CHANGE_ME_secret_key_that_is_long_enough_12345", true},
+		{"Whitespace only", "                                ", true},
+		{"Valid random secret", "4a7b9c1d2e3f4a7b9c1d2e3f4a7b9c1d2e3f4a7b9c1d2e3f", false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := NewService(repo, tt.secret)
+			if (err != nil) != tt.wantErr {
+				t.Errorf("NewService() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
+
 func TestService_PhoneNormalization(t *testing.T) {
 	tests := []struct {
 		name    string

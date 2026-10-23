@@ -129,9 +129,9 @@ func setupRouter(pool *pgxpool.Pool, authHandler *auth.Handler, authMiddleware *
 func main() {
 	_ = godotenv.Load()
 
-	jwtSecret := os.Getenv("JWT_SECRET")
-	if len(strings.TrimSpace(jwtSecret)) < 32 {
-		log.Fatalf("JWT_SECRET environment variable is missing or under 32 characters")
+	jwtSecret := strings.TrimSpace(os.Getenv("JWT_SECRET"))
+	if len(jwtSecret) < 32 || strings.Contains(jwtSecret, "replace-with") || strings.Contains(jwtSecret, "CHANGE_ME") {
+		log.Fatalf("JWT_SECRET environment variable is missing, under 32 characters, or contains an insecure placeholder")
 	}
 
 	allowedOrigin := os.Getenv("ALLOWED_ORIGIN")

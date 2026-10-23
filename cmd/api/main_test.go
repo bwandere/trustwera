@@ -32,7 +32,7 @@ func TestSecurityAndStaticRouting(t *testing.T) {
 		}
 	}
 
-	router := setupRouter(nil, nil, tempRoot)
+	router := setupRouter(nil, nil, nil, nil, tempRoot)
 
 	tests := []struct {
 		name           string
@@ -104,7 +104,7 @@ func TestStyled404Handler(t *testing.T) {
 		t.Fatalf("failed to create temp 404.html: %v", err)
 	}
 
-	router := setupRouter(nil, nil, tempDir)
+	router := setupRouter(nil, nil, nil, nil, tempDir)
 
 	req := httptest.NewRequest(http.MethodGet, "/non-existent-page", nil)
 	rec := httptest.NewRecorder()

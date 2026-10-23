@@ -7,9 +7,12 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/joho/godotenv"
 
+	"trustwera/internal/auth"
 	"trustwera/internal/db"
 	"trustwera/internal/worker"
 )
@@ -48,14 +51,28 @@ func notFoundHandler(rootDir string) http.HandlerFunc {
 	}
 }
 
-func setupRouter(pool *pgxpool.Pool, handler *worker.Handler, rootDir string) *http.ServeMux {
+func setupRouter(pool *pgxpool.Pool, authHandler *auth.Handler, authMiddleware *auth.Middleware, workerHandler *worker.Handler, rootDir string) http.Handler {
 	mux := http.NewServeMux()
 
+	// Auth API routes
+	if authHandler != nil && authMiddleware != nil {
+		mux.Handle("POST /api/auth/register", authMiddleware.RateLimit(http.HandlerFunc(authHandler.Register)))
+		mux.Handle("POST /api/auth/login", authMiddleware.RateLimit(http.HandlerFunc(authHandler.Login)))
+		mux.HandleFunc("POST /api/auth/logout", authHandler.Logout)
+		mux.Handle("GET /api/auth/me", authMiddleware.RequireAuth(http.HandlerFunc(authHandler.Me)))
+	}
+
 	// Worker profile API routes
-	if handler != nil {
-		mux.HandleFunc("GET /api/workers", handler.List)
-		mux.HandleFunc("POST /api/workers", handler.Create)
-		mux.HandleFunc("GET /api/workers/{id}", handler.GetByID)
+	if workerHandler != nil {
+		if authMiddleware != nil {
+			mux.Handle("GET /api/workers", authMiddleware.OptionalAuth(http.HandlerFunc(workerHandler.List)))
+			mux.Handle("POST /api/workers", authMiddleware.RequireRole(auth.RoleWorker, http.HandlerFunc(workerHandler.Create)))
+			mux.Handle("GET /api/workers/{id}", authMiddleware.OptionalAuth(http.HandlerFunc(workerHandler.GetByID)))
+		} else {
+			mux.HandleFunc("GET /api/workers", workerHandler.List)
+			mux.HandleFunc("POST /api/workers", workerHandler.Create)
+			mux.HandleFunc("GET /api/workers/{id}", workerHandler.GetByID)
+		}
 	}
 
 	// Health check endpoint
@@ -103,10 +120,22 @@ func setupRouter(pool *pgxpool.Pool, handler *worker.Handler, rootDir string) *h
 	// Unknown paths return styled 404 (or plain 404 if 404.html is missing)
 	mux.HandleFunc("/", notFoundHandler(rootDir))
 
+	if authMiddleware != nil {
+		return authMiddleware.CORS(mux)
+	}
 	return mux
 }
 
 func main() {
+	_ = godotenv.Load()
+
+	jwtSecret := os.Getenv("JWT_SECRET")
+	if len(strings.TrimSpace(jwtSecret)) < 32 {
+		log.Fatalf("JWT_SECRET environment variable is missing or under 32 characters")
+	}
+
+	allowedOrigin := os.Getenv("ALLOWED_ORIGIN")
+
 	ctx := context.Background()
 	pool, err := db.Connect(ctx)
 	if err != nil {
@@ -114,16 +143,24 @@ func main() {
 	}
 	defer db.Close(pool)
 
-	repo := worker.NewRepository(pool)
-	service := worker.NewService(repo)
-	handler := worker.NewHandler(service)
+	authRepo := auth.NewRepository(pool)
+	authService, err := auth.NewService(authRepo, jwtSecret)
+	if err != nil {
+		log.Fatalf("failed to initialize auth service: %v", err)
+	}
+	authHandler := auth.NewHandler(authService)
+	authMiddleware := auth.NewMiddleware(authService, allowedOrigin)
 
-	mux := setupRouter(pool, handler, webRoot())
+	workerRepo := worker.NewRepository(pool)
+	workerService := worker.NewService(workerRepo)
+	workerHandler := worker.NewHandler(workerService)
+
+	router := setupRouter(pool, authHandler, authMiddleware, workerHandler, webRoot())
 
 	addr := ":" + port()
 	log.Printf("TrustWera server serving on http://localhost%s", addr)
 
-	if err := http.ListenAndServe(addr, mux); err != nil {
+	if err := http.ListenAndServe(addr, router); err != nil {
 		log.Fatalf("server failed: %v", err)
 	}
 }

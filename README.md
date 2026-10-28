@@ -38,16 +38,45 @@ The frontend is deliberately decoupled from the Go backend: `index.html` and
 server in `cmd/api/` just serves those same files over HTTP — nothing more,
 for now.
  
+## API Endpoints
+
+### Auth
+- `POST /api/auth/register` — Register a new `client` or `worker` account. Returns safe user and sets `tw_session` HttpOnly cookie.
+- `POST /api/auth/login` — Authenticate with email and password. Returns safe user and sets `tw_session` HttpOnly cookie.
+- `POST /api/auth/logout` — Clears the session cookie.
+- `GET /api/auth/me` — Returns the currently authenticated user or `401 Unauthorized`.
+
+### Workers
+- `GET /api/workers?trade=&location=&available=` — List worker profiles matching optional filters. Worker phone numbers are stripped if requested by a signed-out visitor.
+- `POST /api/workers` — Create a worker profile. Requires an authenticated user with role `worker`.
+- `GET /api/workers/{id}` — Retrieve a single worker profile. Contact numbers are hidden unless signed in.
+
+### System
+- `GET /healthz` — Service and database health check (`200 OK` or `503 Service Unavailable`).
+
+## Database Migrations
+
+Apply migrations in order:
+
+### 1. Using Docker (`docker exec`)
+```bash
+docker exec -i trustwera_db psql -U postgres -d trustwera < db/migrations/0001_init_schema.sql
+docker exec -i trustwera_db psql -U postgres -d trustwera < db/migrations/0002_add_user_full_name.sql
+```
+
+### 2. Using plain `psql`
+```bash
+psql "$DATABASE_URL" -f db/migrations/0001_init_schema.sql
+psql "$DATABASE_URL" -f db/migrations/0002_add_user_full_name.sql
+```
+
 ## Running It
- 
-**Option A — just the frontend, no Go required**
- 
-Open `index.html` directly in a browser.
- 
-**Option B — via the Go server**
- 
-From the project root:
- 
+
+### Prerequisites
+- Go 1.25+
+- PostgreSQL (or local Docker container via `docker compose up -d`)
+- `.env` configured with `DATABASE_URL` and `JWT_SECRET` (at least 32 characters)
+
 ```bash
 go run ./cmd/api
 ```

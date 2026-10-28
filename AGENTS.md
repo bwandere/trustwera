@@ -42,31 +42,27 @@ trustwera-main/
 ├── index.html                    # landing page — DONE
 ├── assets/css/style.css
 ├── assets/js/script.js
-├── cmd/api/main.go                # static file server — needs backend wiring
+├── cmd/api/main.go                # API & static server — wired with auth & workers
 ├── db/migrations/
-│   └── 0001_init_schema.sql       # DONE — users, worker_profiles, skills,
-│                                   worker_skills + skill seed data
+│   ├── 0001_init_schema.sql       # DONE — users, worker_profiles, skills,
+│   │                               worker_skills + skill seed data
+│   └── 0002_add_user_full_name.sql # DONE — add full_name to users table
 ├── docker-compose.yml              # DONE — local Postgres for dev
-├── .env.example                    # DONE — DATABASE_URL, PORT
+├── .env.example                    # DONE — DATABASE_URL, PORT, JWT_SECRET, ALLOWED_ORIGIN
 ├── internal/
+│   ├── auth/                       # DONE — model, repo, service, handler, middleware
 │   ├── db/db.go                    # DONE — pgx connection pool
-│   └── worker/
-│       ├── model.go                # TODO
-│       ├── repository.go           # TODO — interface + postgres impl
-│       ├── service.go              # TODO
-│       └── handler.go              # TODO
-├── workers/index.html              # TODO (M3) — Find Workers page
-└── (become-a-worker page, TBD path)  # TODO (M3)
+│   └── worker/                     # DONE — model, repo, service, handler
+├── workers/index.html              # Find Workers page
+├── workers/profile.html            # Worker Profile page
+└── become-a-worker/index.html      # Become a Worker page
 ```
 
 ## Milestone tracker
 
 **M1 — Landing page: DONE.** Live at https://bwandere.github.io/trustwera/
 
-**M2 — Backend setup + worker registration + search filters (IN PROGRESS)**
-
-Build in this order. `GET /api/workers` (filters) comes before `POST`/`GET by
-id` deliberately — the Find Workers frontend page (M3) needs it first.
+**M2 — Backend setup + worker registration + search filters (DONE)**
 
 - [x] `db/migrations/0001_init_schema.sql`
 - [x] `docker-compose.yml` — local Postgres for dev
@@ -77,23 +73,25 @@ id` deliberately — the Find Workers frontend page (M3) needs it first.
       `Create`, `GetByID`, `List(filters)`
 - [x] `internal/worker/service.go` — validation/orchestration
 - [x] `internal/worker/handler.go` — HTTP handlers
-- [ ] Wire into `cmd/api/main.go` (keep serving the static landing page too)
-- [ ] `GET /api/workers?trade=&location=&available=` — build first
-- [ ] `POST /api/workers` — create profile
-- [ ] `GET /api/workers/{id}` — fetch one profile
-- [ ] `GET /healthz`
-- [ ] Manually test all endpoints with `curl` before moving to M3
+- [x] Wire into `cmd/api/main.go` (keep serving the static landing page too)
+- [x] `GET /api/workers?trade=&location=&available=` — search & filtering
+- [x] `POST /api/workers` — create profile (authenticated worker role required)
+- [x] `GET /api/workers/{id}` — fetch one profile (phone hidden from signed-out requests)
+- [x] `GET /healthz` — DB health check
+- [x] Manually test all endpoints with `curl` before moving to M3
 
 Deferred within/after M2: pagination, photo upload, edit/delete endpoints.
 
-**M3 — Frontend: Find Workers + Become a Worker pages (PENDING)**
-Build against the real M2 endpoints via `fetch()` — no mock data, since the
-API will already exist by then.
+**M3 — Frontend: Find Workers + Become a Worker pages (IN PROGRESS)**
+Build against the real M2/M4 endpoints via `fetch()` — no mock data.
 
-**M4 — Auth (PENDING)**
-Register/login, JWT or session middleware, role-based access. Deferred until
-after worker CRUD/search work, per project's own reordering of the original
-design doc sequence.
+**M4 — Auth: Backend Completed (Phase A)**
+- [x] `db/migrations/0002_add_user_full_name.sql`
+- [x] `internal/auth/model.go, repository.go, service.go, handler.go, middleware.go`
+- [x] Password hashing with bcrypt (cost 12), HS256 JWT `tw_session` HttpOnly cookie
+- [x] `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
+- [x] Rate limiting (10 req/min), CORS handling, dummy bcrypt compare against timing attacks
+- [ ] Frontend auth integration (Phase B)
 
 **Postponed to V2+ (per design doc):** reviews/ratings, in-app messaging,
 payments/escrow, booking calendar, notifications, multi-language support,
@@ -116,9 +114,8 @@ admin analytics dashboard, native mobile app.
 
 - Work one unchecked step from the milestone tracker at a time, then stop for
   human review. Do not skip ahead or batch multiple unrelated steps together.
-- Do NOT run `git commit` or `git push` automatically. Leave changes
-  staged/unstaged. The human reviews and commits manually — this project is
-  for learning Go, and understanding every change matters more than speed.
+- Commit small, scoped commits locally using conventional commit style (e.g. feat(...), fix(...)), but NEVER run git push, never force anything, never rewrite history, and never change the remote.
+- Before each commit, verify that .env, the server binary, .idea/ and .vscode/ are not staged, and run go vet ./... && go test ./... if Go code changed.
 - After a step is completed and reviewed, update its checkbox above.
 - If a design decision here seems wrong or outdated, flag it and ask rather
   than silently deviating.

@@ -61,7 +61,7 @@ func TestSecurityAndStaticRouting(t *testing.T) {
 	}
 
 	authSvc, _ := auth.NewService(&dummyAuthRepo{}, "this-is-a-valid-jwt-secret-with-at-least-32-chars!")
-	router := setupRouter(nil, authSvc, nil, nil, nil, tempRoot)
+	router := setupRouter(nil, authSvc, nil, nil, nil, nil, true, tempRoot)
 
 	tests := []struct {
 		name           string
@@ -192,7 +192,7 @@ func TestStyled404Handler(t *testing.T) {
 		t.Fatalf("failed to create temp 404.html: %v", err)
 	}
 
-	router := setupRouter(nil, nil, nil, nil, nil, tempDir)
+	router := setupRouter(nil, nil, nil, nil, nil, nil, true, tempDir)
 
 	req := httptest.NewRequest(http.MethodGet, "/non-existent-page", nil)
 	rec := httptest.NewRecorder()

@@ -14,6 +14,7 @@ import (
 
 	"trustwera/internal/auth"
 	"trustwera/internal/db"
+	"trustwera/internal/kyc"
 	"trustwera/internal/worker"
 )
 
@@ -70,7 +71,7 @@ func redirectWithQuery(target string) http.HandlerFunc {
 	}
 }
 
-func setupRouter(pool *pgxpool.Pool, authService *auth.Service, authHandler *auth.Handler, authMiddleware *auth.Middleware, workerHandler *worker.Handler, rootDir string) http.Handler {
+func setupRouter(pool *pgxpool.Pool, authService *auth.Service, authHandler *auth.Handler, authMiddleware *auth.Middleware, workerHandler *worker.Handler, kycHandler *kyc.Handler, isDev bool, rootDir string) http.Handler {
 	mux := http.NewServeMux()
 
 	// Auth and registration API routes
@@ -95,6 +96,24 @@ func setupRouter(pool *pgxpool.Pool, authService *auth.Service, authHandler *aut
 		} else {
 			mux.HandleFunc("GET /api/workers/{id}/contact", workerHandler.Contact)
 			mux.HandleFunc("PUT /api/workers/{id}", workerHandler.Update)
+		}
+	}
+
+	// KYC verification API routes
+	if kycHandler != nil {
+		mux.HandleFunc("POST /api/kyc/webhook", kycHandler.Webhook)
+
+		if authMiddleware != nil {
+			mux.Handle("POST /api/kyc/start", authMiddleware.RequireRole(auth.RoleWorker, http.HandlerFunc(kycHandler.Start)))
+			mux.Handle("GET /api/kyc/status", authMiddleware.RequireAuth(http.HandlerFunc(kycHandler.Status)))
+		} else {
+			mux.HandleFunc("POST /api/kyc/start", kycHandler.Start)
+			mux.HandleFunc("GET /api/kyc/status", kycHandler.Status)
+		}
+
+		if isDev {
+			mux.HandleFunc("GET /dev/kyc-mock", kycHandler.ServeDevMock)
+			mux.HandleFunc("POST /dev/kyc-mock/submit", kycHandler.SubmitDevMock)
 		}
 	}
 
@@ -215,7 +234,40 @@ func main() {
 	workerService := worker.NewService(workerRepo)
 	workerHandler := worker.NewHandler(workerService)
 
-	router := setupRouter(pool, authService, authHandler, authMiddleware, workerHandler, webRoot())
+	appEnv := strings.ToLower(strings.TrimSpace(os.Getenv("APP_ENV")))
+	if appEnv == "" {
+		appEnv = "dev"
+	}
+
+	kycProviderName := strings.ToLower(strings.TrimSpace(os.Getenv("KYC_PROVIDER")))
+	if kycProviderName == "" {
+		kycProviderName = "off"
+	}
+
+	if appEnv == "prod" && kycProviderName == "mock" {
+		log.Fatalf("FATAL: KYC_PROVIDER=mock is not allowed when APP_ENV=prod")
+	}
+
+	var kycProv kyc.Provider
+	var webhookSecret string
+	if kycProviderName == "mock" {
+		webhookSecret = strings.TrimSpace(os.Getenv("KYC_WEBHOOK_SECRET"))
+		if len(webhookSecret) < 32 || strings.Contains(webhookSecret, "replace-with") || strings.Contains(webhookSecret, "CHANGE_ME") {
+			log.Fatalf("KYC_WEBHOOK_SECRET is required, must be at least 32 characters, and cannot contain placeholder text")
+		}
+		kycProv = kyc.NewMockProvider(webhookSecret)
+	} else if kycProviderName == "off" {
+		kycProv = nil
+	} else {
+		kycProv = kyc.NewRealProviderStub()
+	}
+
+	kycRepo := kyc.NewRepository(pool)
+	kycService := kyc.NewService(kycRepo, kycProv, kycProviderName)
+	kycHandler := kyc.NewHandler(kycService, webhookSecret)
+
+	isDev := appEnv == "dev"
+	router := setupRouter(pool, authService, authHandler, authMiddleware, workerHandler, kycHandler, isDev, webRoot())
 
 	addr := ":" + port()
 	log.Printf("TrustWera server serving on http://localhost%s", addr)

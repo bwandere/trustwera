@@ -16,11 +16,20 @@ var ErrNotFound = errors.New("worker profile not found")
 // ErrDuplicateProfile is returned when a worker profile already exists for a user.
 var ErrDuplicateProfile = errors.New("worker profile already exists for this user")
 
+// EscapeLikePattern escapes '%', '_', and '\' for SQL LIKE queries with ESCAPE '\'.
+func EscapeLikePattern(s string) string {
+	s = strings.ReplaceAll(s, `\`, `\\`)
+	s = strings.ReplaceAll(s, `%`, `\%`)
+	s = strings.ReplaceAll(s, `_`, `\_`)
+	return s
+}
+
 // WorkerFilters represents optional query filters for listing worker profiles.
 type WorkerFilters struct {
 	Trade     string
 	Location  string
 	Available *bool
+	Verified  *bool
 }
 
 // Repository defines data access operations for worker profiles and associated skills.
@@ -28,6 +37,8 @@ type Repository interface {
 	Create(ctx context.Context, profile *WorkerProfile, skillIDs []int64) (int64, error)
 	GetByID(ctx context.Context, id int64) (*WorkerProfile, error)
 	List(ctx context.Context, filters WorkerFilters) ([]WorkerProfile, error)
+	Update(ctx context.Context, id int64, profile *WorkerProfile, skillIDs []int64) error
+	ListSkills(ctx context.Context) ([]Skill, error)
 }
 
 type postgresRepository struct {
@@ -53,8 +64,8 @@ func (r *postgresRepository) Create(ctx context.Context, profile *WorkerProfile,
 	insertProfileQuery := `
 		INSERT INTO worker_profiles (
 			user_id, bio, location_area, location_lat, location_lng,
-			is_available, is_verified, profile_photo_url
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+			years_experience, is_available, is_verified, profile_photo_url
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 		RETURNING id, created_at, updated_at
 	`
 
@@ -65,6 +76,7 @@ func (r *postgresRepository) Create(ctx context.Context, profile *WorkerProfile,
 		profile.LocationArea,
 		profile.LocationLat,
 		profile.LocationLng,
+		profile.YearsExperience,
 		profile.IsAvailable,
 		profile.IsVerified,
 		profile.ProfilePhotoURL,
@@ -101,6 +113,56 @@ func (r *postgresRepository) Create(ctx context.Context, profile *WorkerProfile,
 	return profileID, nil
 }
 
+// Update updates a worker profile and replaces its skill associations within a single transaction.
+func (r *postgresRepository) Update(ctx context.Context, id int64, profile *WorkerProfile, skillIDs []int64) error {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to begin transaction: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	updateQuery := `
+		UPDATE worker_profiles
+		SET bio = $1, location_area = $2, years_experience = $3, is_available = $4, updated_at = now()
+		WHERE id = $5
+	`
+	cmdTag, err := tx.Exec(ctx, updateQuery,
+		profile.Bio,
+		profile.LocationArea,
+		profile.YearsExperience,
+		profile.IsAvailable,
+		id,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to update worker profile: %w", err)
+	}
+	if cmdTag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+
+	if len(skillIDs) > 0 {
+		if _, err := tx.Exec(ctx, "DELETE FROM worker_skills WHERE worker_profile_id = $1", id); err != nil {
+			return fmt.Errorf("failed to clear existing skills: %w", err)
+		}
+
+		insertSkillQuery := `
+			INSERT INTO worker_skills (worker_profile_id, skill_id)
+			VALUES ($1, $2)
+		`
+		for _, skillID := range skillIDs {
+			if _, err := tx.Exec(ctx, insertSkillQuery, id, skillID); err != nil {
+				return fmt.Errorf("failed to insert worker skill (%d, %d): %w", id, skillID, err)
+			}
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("failed to commit transaction: %w", err)
+	}
+
+	return nil
+}
+
 // GetByID fetches one worker profile by ID joined with its skills.
 func (r *postgresRepository) GetByID(ctx context.Context, id int64) (*WorkerProfile, error) {
 	query := `
@@ -111,6 +173,7 @@ func (r *postgresRepository) GetByID(ctx context.Context, id int64) (*WorkerProf
 			wp.location_area,
 			wp.location_lat,
 			wp.location_lng,
+			wp.years_experience,
 			wp.is_available,
 			wp.is_verified,
 			wp.profile_photo_url,
@@ -153,6 +216,7 @@ func (r *postgresRepository) GetByID(ctx context.Context, id int64) (*WorkerProf
 			&p.LocationArea,
 			&p.LocationLat,
 			&p.LocationLng,
+			&p.YearsExperience,
 			&p.IsAvailable,
 			&p.IsVerified,
 			&p.ProfilePhotoURL,
@@ -202,6 +266,7 @@ const baseListQuery = `
 		wp.location_area,
 		wp.location_lat,
 		wp.location_lng,
+		wp.years_experience,
 		wp.is_available,
 		wp.is_verified,
 		wp.profile_photo_url,
@@ -230,13 +295,14 @@ func (r *postgresRepository) List(ctx context.Context, filters WorkerFilters) ([
 		conditions = append(conditions, fmt.Sprintf(`EXISTS (
 			SELECT 1 FROM worker_skills ws2
 			JOIN skills s2 ON s2.id = ws2.skill_id
-			WHERE ws2.worker_profile_id = wp.id AND s2.name = $%d
+			WHERE ws2.worker_profile_id = wp.id AND LOWER(s2.name) = LOWER($%d)
 		)`, len(args)))
 	}
 
 	if filters.Location != "" {
-		args = append(args, filters.Location)
-		conditions = append(conditions, fmt.Sprintf("wp.location_area = $%d", len(args)))
+		escaped := EscapeLikePattern(filters.Location)
+		args = append(args, escaped)
+		conditions = append(conditions, fmt.Sprintf(`LOWER(wp.location_area) LIKE LOWER($%d) || '%%' ESCAPE '\'`, len(args)))
 	}
 
 	if filters.Available != nil {
@@ -244,11 +310,16 @@ func (r *postgresRepository) List(ctx context.Context, filters WorkerFilters) ([
 		conditions = append(conditions, fmt.Sprintf("wp.is_available = $%d", len(args)))
 	}
 
+	if filters.Verified != nil {
+		args = append(args, *filters.Verified)
+		conditions = append(conditions, fmt.Sprintf("wp.is_verified = $%d", len(args)))
+	}
+
 	query := baseListQuery
 	if len(conditions) > 0 {
 		query += " WHERE " + strings.Join(conditions, " AND ")
 	}
-	query += " ORDER BY wp.created_at DESC, wp.id DESC, s.name ASC"
+	query += " ORDER BY wp.is_verified DESC, wp.created_at DESC, wp.id DESC, s.name ASC"
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
@@ -276,6 +347,7 @@ func (r *postgresRepository) List(ctx context.Context, filters WorkerFilters) ([
 			&p.LocationArea,
 			&p.LocationLat,
 			&p.LocationLng,
+			&p.YearsExperience,
 			&p.IsAvailable,
 			&p.IsVerified,
 			&p.ProfilePhotoURL,
@@ -319,4 +391,30 @@ func (r *postgresRepository) List(ctx context.Context, filters WorkerFilters) ([
 	}
 
 	return profiles, nil
+}
+
+// ListSkills returns all skills sorted by id.
+func (r *postgresRepository) ListSkills(ctx context.Context) ([]Skill, error) {
+	query := `SELECT id, name, category FROM skills ORDER BY id ASC`
+	rows, err := r.pool.Query(ctx, query)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query skills: %w", err)
+	}
+	defer rows.Close()
+
+	var skills []Skill
+	for rows.Next() {
+		var s Skill
+		if err := rows.Scan(&s.ID, &s.Name, &s.Category); err != nil {
+			return nil, fmt.Errorf("failed to scan skill: %w", err)
+		}
+		skills = append(skills, s)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("error reading skills: %w", err)
+	}
+	if skills == nil {
+		skills = []Skill{}
+	}
+	return skills, nil
 }

@@ -17,6 +17,7 @@ type WorkerProfile struct {
 	LocationArea    string    `json:"location_area"`
 	LocationLat     *float64  `json:"location_lat"`
 	LocationLng     *float64  `json:"location_lng"`
+	YearsExperience *int16    `json:"years_experience"`
 	IsAvailable     bool      `json:"is_available"`
 	IsVerified      bool      `json:"is_verified"`
 	ProfilePhotoURL *string   `json:"profile_photo_url"`
@@ -25,7 +26,7 @@ type WorkerProfile struct {
 
 	// User details joined from users table
 	FullName string  `json:"full_name"`
-	Phone    *string `json:"phone,omitempty"`
+	Phone    *string `json:"-"`
 
 	// Skills represents the worker's skills loaded via the worker_skills join table.
 	Skills []Skill `json:"skills"`

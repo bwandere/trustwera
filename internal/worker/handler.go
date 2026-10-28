@@ -22,7 +22,7 @@ func NewHandler(service *Service) *Handler {
 }
 
 // List handles GET /api/workers.
-// It parses query parameters (trade, location, available) and writes matching worker profiles as a JSON array.
+// It parses query parameters (trade, location, available, verified) and writes matching worker profiles as a JSON array.
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	filters := WorkerFilters{
@@ -44,6 +44,20 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	if rawVerified := strings.TrimSpace(query.Get("verified")); rawVerified != "" {
+		switch strings.ToLower(rawVerified) {
+		case "true":
+			val := true
+			filters.Verified = &val
+		case "false":
+			val := false
+			filters.Verified = &val
+		default:
+			writeError(w, http.StatusBadRequest, "verified must be 'true' or 'false'")
+			return
+		}
+	}
+
 	workers, err := h.service.ListWorkers(r.Context(), filters)
 	if err != nil {
 		if errors.Is(err, ErrValidation) {
@@ -59,59 +73,11 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		workers = []WorkerProfile{}
 	}
 
-	user, _ := auth.UserFromContext(r.Context())
-	if user == nil {
-		for i := range workers {
-			workers[i].Phone = nil
-		}
-	}
-
 	writeJSON(w, http.StatusOK, workers)
 }
 
-// Create handles POST /api/workers.
-// It requires an authenticated user with role worker and registers a new worker profile.
-func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
-	user, ok := auth.UserFromContext(r.Context())
-	if !ok || user == nil {
-		writeError(w, http.StatusUnauthorized, "unauthorized")
-		return
-	}
-	if user.Role != auth.RoleWorker {
-		writeError(w, http.StatusForbidden, "only workers can register a worker profile")
-		return
-	}
-
-	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
-	var input RegisterWorkerInput
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid request body")
-		return
-	}
-
-	// Always bind profile to the authenticated session user
-	input.UserID = user.ID
-
-	id, err := h.service.RegisterWorker(r.Context(), input)
-	if err != nil {
-		if errors.Is(err, ErrValidation) {
-			writeError(w, http.StatusBadRequest, err.Error())
-			return
-		}
-		if errors.Is(err, ErrDuplicateProfile) {
-			writeError(w, http.StatusConflict, "a worker profile already exists for this user")
-			return
-		}
-		log.Printf("failed to register worker: %v", err)
-		writeError(w, http.StatusInternalServerError, "failed to register worker")
-		return
-	}
-
-	writeJSON(w, http.StatusCreated, map[string]int64{"id": id})
-}
-
 // GetByID handles GET /api/workers/{id}.
-// It fetches a single worker profile by ID.
+// It fetches a single worker profile by ID. Never exposes phone number or email.
 func (h *Handler) GetByID(w http.ResponseWriter, r *http.Request) {
 	idStr := r.PathValue("id")
 	id, err := strconv.ParseInt(idStr, 10, 64)
@@ -120,7 +86,7 @@ func (h *Handler) GetByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	worker, err := h.service.GetWorker(r.Context(), id)
+	profile, err := h.service.GetWorker(r.Context(), id)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
 			writeError(w, http.StatusNotFound, "worker profile not found")
@@ -131,12 +97,108 @@ func (h *Handler) GetByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, _ := auth.UserFromContext(r.Context())
-	if user == nil {
-		worker.Phone = nil
+	writeJSON(w, http.StatusOK, profile)
+}
+
+// Skills handles GET /api/skills.
+// It returns a list of all trade skills [{id, name, category}].
+func (h *Handler) Skills(w http.ResponseWriter, r *http.Request) {
+	skills, err := h.service.ListSkills(r.Context())
+	if err != nil {
+		log.Printf("failed to list skills: %v", err)
+		writeError(w, http.StatusInternalServerError, "failed to list skills")
+		return
+	}
+	writeJSON(w, http.StatusOK, skills)
+}
+
+// Contact handles GET /api/workers/{id}/contact.
+// It requires an authenticated user and returns {phone, whatsapp_url}.
+func (h *Handler) Contact(w http.ResponseWriter, r *http.Request) {
+	user, ok := auth.UserFromContext(r.Context())
+	if !ok || user == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
 	}
 
-	writeJSON(w, http.StatusOK, worker)
+	idStr := r.PathValue("id")
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid worker ID")
+		return
+	}
+
+	contact, err := h.service.GetWorkerContact(r.Context(), id)
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			writeError(w, http.StatusNotFound, "worker profile not found")
+			return
+		}
+		log.Printf("failed to get worker contact %d: %v", id, err)
+		writeError(w, http.StatusInternalServerError, "failed to get worker contact")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, contact)
+}
+
+// Update handles PUT /api/workers/{id}.
+// Only the owner of the worker profile may edit it.
+func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
+	user, ok := auth.UserFromContext(r.Context())
+	if !ok || user == nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	idStr := r.PathValue("id")
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid worker ID")
+		return
+	}
+
+	// Fetch existing profile to verify ownership
+	existing, err := h.service.GetWorker(r.Context(), id)
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			writeError(w, http.StatusNotFound, "worker profile not found")
+			return
+		}
+		log.Printf("failed to check worker %d: %v", id, err)
+		writeError(w, http.StatusInternalServerError, "failed to update worker profile")
+		return
+	}
+
+	if existing.UserID != user.ID {
+		writeError(w, http.StatusForbidden, "forbidden")
+		return
+	}
+
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+	var input UpdateWorkerInput
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	if err := h.service.UpdateWorker(r.Context(), id, input); err != nil {
+		if errors.Is(err, ErrValidation) {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		log.Printf("failed to update worker %d: %v", id, err)
+		writeError(w, http.StatusInternalServerError, "failed to update worker profile")
+		return
+	}
+
+	// Return updated profile
+	updated, err := h.service.GetWorker(r.Context(), id)
+	if err != nil {
+		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+		return
+	}
+	writeJSON(w, http.StatusOK, updated)
 }
 
 // writeJSON writes a JSON response with the given status code and payload.

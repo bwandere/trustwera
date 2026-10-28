@@ -1,8 +1,5 @@
--- 0002_accounts_and_kyc.sql
--- Add full_name to users, years_experience and verified_at to worker_profiles, and create kyc_verifications table.
-
-ALTER TABLE users ADD COLUMN IF NOT EXISTS full_name VARCHAR(100) NOT NULL DEFAULT '';
-ALTER TABLE users ALTER COLUMN full_name TYPE VARCHAR(100);
+-- 0003_accounts_and_kyc.sql
+-- Add years_experience and verified_at to worker_profiles, and create kyc_verifications table.
 
 ALTER TABLE worker_profiles ADD COLUMN IF NOT EXISTS years_experience SMALLINT CHECK (years_experience >= 0 AND years_experience <= 60);
 

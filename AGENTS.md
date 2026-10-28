@@ -46,7 +46,8 @@ trustwera-main/
 ├── db/migrations/
 │   ├── 0001_init_schema.sql       # DONE — users, worker_profiles, skills,
 │   │                               worker_skills + skill seed data
-│   └── 0002_add_user_full_name.sql # DONE — add full_name to users table
+│   ├── 0002_add_user_full_name.sql # DONE — add full_name to users table
+│   └── 0003_accounts_and_kyc.sql  # DONE — years_experience, verified_at, kyc_verifications
 ├── docker-compose.yml              # DONE — local Postgres for dev
 ├── .env.example                    # DONE — DATABASE_URL, PORT, JWT_SECRET, ALLOWED_ORIGIN
 ├── internal/

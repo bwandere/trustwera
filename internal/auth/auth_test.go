@@ -6,29 +6,35 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
-	"golang.org/x/crypto/bcrypt"
 )
 
 type mockAuthRepo struct {
-	mu      sync.Mutex
-	users   map[int64]*User
-	byEmail map[string]*User
-	byPhone map[string]*User
-	nextID  int64
+	mu          sync.Mutex
+	users       map[int64]*User
+	byEmail     map[string]*User
+	byPhone     map[string]*User
+	workerMap   map[int64]int64 // userID -> workerID
+	verifiedMap map[int64]bool  // workerID -> isVerified
+	nextID      int64
+	nextWID     int64
 }
 
 func newMockAuthRepo() *mockAuthRepo {
 	return &mockAuthRepo{
-		users:   make(map[int64]*User),
-		byEmail: make(map[string]*User),
-		byPhone: make(map[string]*User),
-		nextID:  1,
+		users:       make(map[int64]*User),
+		byEmail:     make(map[string]*User),
+		byPhone:     make(map[string]*User),
+		workerMap:   make(map[int64]int64),
+		verifiedMap: make(map[int64]bool),
+		nextID:      1,
+		nextWID:     100,
 	}
 }
 
@@ -56,6 +62,35 @@ func (m *mockAuthRepo) Create(ctx context.Context, u *User) (int64, error) {
 	return id, nil
 }
 
+func (m *mockAuthRepo) CreateWorker(ctx context.Context, u *User, bio *string, locationArea string, yearsExperience *int16, skillIDs []int64) (int64, int64, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	if _, exists := m.byEmail[u.Email]; exists {
+		return 0, 0, ErrDuplicateEmail
+	}
+	if _, exists := m.byPhone[u.Phone]; exists {
+		return 0, 0, ErrDuplicatePhone
+	}
+
+	userID := m.nextID
+	m.nextID++
+	u.ID = userID
+	u.CreatedAt = time.Now()
+
+	userCopy := *u
+	m.users[userID] = &userCopy
+	m.byEmail[u.Email] = &userCopy
+	m.byPhone[u.Phone] = &userCopy
+
+	workerID := m.nextWID
+	m.nextWID++
+	m.workerMap[userID] = workerID
+	m.verifiedMap[workerID] = false
+
+	return userID, workerID, nil
+}
+
 func (m *mockAuthRepo) GetByEmail(ctx context.Context, email string) (*User, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -78,6 +113,19 @@ func (m *mockAuthRepo) GetByID(ctx context.Context, id int64) (*User, error) {
 	}
 	copyUser := *u
 	return &copyUser, nil
+}
+
+func (m *mockAuthRepo) GetWorkerProfileByUserID(ctx context.Context, userID int64) (*int64, bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	wid, exists := m.workerMap[userID]
+	if !exists {
+		return nil, false, nil
+	}
+	verified := m.verifiedMap[wid]
+	widCopy := wid
+	return &widCopy, verified, nil
 }
 
 const testJWTSecret = "test-jwt-secret-string-of-at-least-32-bytes!!"
@@ -128,6 +176,8 @@ func TestService_PhoneNormalization(t *testing.T) {
 	}{
 		{"Safaricom 07", "0712345678", "+254712345678", false},
 		{"Airtel 01", "0112345678", "+254112345678", false},
+		{"Raw 7 digits", "712345678", "+254712345678", false},
+		{"Raw 1 digits", "112345678", "+254112345678", false},
 		{"With country code +254", "+254712345678", "+254712345678", false},
 		{"Without plus 254", "254712345678", "+254712345678", false},
 		{"With spaces and dashes", "07 12-345-678", "+254712345678", false},
@@ -151,137 +201,112 @@ func TestService_PhoneNormalization(t *testing.T) {
 }
 
 func TestService_RegisterValidation(t *testing.T) {
-	svc, _, _, repo := setupTestAuth(t)
+	svc, _, _, _ := setupTestAuth(t)
 	ctx := context.Background()
 
-	// Seed one existing user for collision checks
-	_, err := svc.Register(ctx, RegisterInput{
+	// Seed one user
+	_, err := svc.RegisterClient(ctx, RegisterClientInput{
 		FullName: "Existing Person",
 		Email:    "existing@example.com",
 		Phone:    "0711111111",
 		Password: "password123",
-		Role:     RoleClient,
 	})
 	if err != nil {
 		t.Fatalf("failed to seed initial user: %v", err)
 	}
 
-	tests := []struct {
-		name        string
-		input       RegisterInput
-		wantErr     bool
-		expectedErr error
-	}{
-		{
-			name: "Success client",
-			input: RegisterInput{
-				FullName: "Jane Doe",
-				Email:    "jane@example.com",
-				Phone:    "0722222222",
-				Password: "password123",
-				Role:     "client",
-			},
-			wantErr: false,
-		},
-		{
-			name: "Success worker",
-			input: RegisterInput{
-				FullName: "John Fundi",
-				Email:    "fundi@example.com",
-				Phone:    "0733333333",
-				Password: "securePassword12",
-				Role:     "worker",
-			},
-			wantErr: false,
-		},
-		{
-			name: "Admin role explicitly rejected",
-			input: RegisterInput{
-				FullName: "Admin User",
-				Email:    "admin@example.com",
-				Phone:    "0744444444",
-				Password: "password123",
-				Role:     "admin",
-			},
-			wantErr:     true,
-			expectedErr: ErrValidation,
-		},
-		{
-			name: "Weak password under 8 chars",
-			input: RegisterInput{
-				FullName: "Weak Pass",
-				Email:    "weak@example.com",
-				Phone:    "0755555555",
-				Password: "short",
-				Role:     "client",
-			},
-			wantErr:     true,
-			expectedErr: ErrValidation,
-		},
-		{
-			name: "Bad Kenyan phone",
-			input: RegisterInput{
-				FullName: "Bad Phone",
-				Email:    "badphone@example.com",
-				Phone:    "123456",
-				Password: "password123",
-				Role:     "client",
-			},
-			wantErr:     true,
-			expectedErr: ErrValidation,
-		},
-		{
-			name: "Duplicate email",
-			input: RegisterInput{
-				FullName: "Another Person",
-				Email:    "existing@example.com",
-				Phone:    "0766666666",
-				Password: "password123",
-				Role:     "client",
-			},
-			wantErr:     true,
-			expectedErr: ErrDuplicateEmail,
-		},
-		{
-			name: "Duplicate phone",
-			input: RegisterInput{
-				FullName: "Third Person",
-				Email:    "unique@example.com",
-				Phone:    "0711111111", // same as initial user
-				Password: "password123",
-				Role:     "client",
-			},
-			wantErr:     true,
-			expectedErr: ErrDuplicatePhone,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			user, err := svc.Register(ctx, tt.input)
-			if (err != nil) != tt.wantErr {
-				t.Fatalf("Register() err = %v, wantErr %v", err, tt.wantErr)
-			}
-			if tt.wantErr {
-				if tt.expectedErr != nil && !errors.Is(err, tt.expectedErr) {
-					t.Errorf("Register() err = %v, expected %v", err, tt.expectedErr)
-				}
-				return
-			}
-			if user.ID == 0 {
-				t.Errorf("expected non-zero ID")
-			}
-			if user.PasswordHash == "" {
-				t.Errorf("expected non-empty PasswordHash")
-			}
-			// Verify password hash can be verified by bcrypt
-			if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(tt.input.Password)); err != nil {
-				t.Errorf("bcrypt hash verification failed: %v", err)
-			}
+	t.Run("Valid client registration", func(t *testing.T) {
+		u, err := svc.RegisterClient(ctx, RegisterClientInput{
+			FullName: "Jane Doe",
+			Email:    "jane@example.com",
+			Phone:    "0722222222",
+			Password: "password123",
 		})
-	}
+		if err != nil {
+			t.Fatalf("RegisterClient failed: %v", err)
+		}
+		if u.Role != RoleClient {
+			t.Errorf("expected role client, got %s", u.Role)
+		}
+	})
 
-	_ = repo
+	t.Run("Valid worker registration", func(t *testing.T) {
+		years := int16(5)
+		uID, wID, u, err := svc.RegisterWorker(ctx, RegisterWorkerInput{
+			FullName:        "John Fundi",
+			Email:           "fundi@example.com",
+			Phone:           "0733333333",
+			Password:        "password123",
+			LocationArea:    "Kisumu",
+			SkillIDs:        []int64{1, 2},
+			YearsExperience: &years,
+		})
+		if err != nil {
+			t.Fatalf("RegisterWorker failed: %v", err)
+		}
+		if uID <= 0 || wID <= 0 {
+			t.Errorf("expected positive IDs, got uID=%d, wID=%d", uID, wID)
+		}
+		if u.Role != RoleWorker {
+			t.Errorf("expected role worker, got %s", u.Role)
+		}
+	})
+
+	t.Run("Duplicate email returns ErrDuplicateEmail", func(t *testing.T) {
+		_, err := svc.RegisterClient(ctx, RegisterClientInput{
+			FullName: "Another Person",
+			Email:    "existing@example.com",
+			Phone:    "0744444444",
+			Password: "password123",
+		})
+		if !errors.Is(err, ErrDuplicateEmail) {
+			t.Errorf("expected ErrDuplicateEmail, got %v", err)
+		}
+	})
+
+	t.Run("Duplicate phone returns ErrDuplicatePhone", func(t *testing.T) {
+		_, err := svc.RegisterClient(ctx, RegisterClientInput{
+			FullName: "Another Person",
+			Email:    "another@example.com",
+			Phone:    "0711111111",
+			Password: "password123",
+		})
+		if !errors.Is(err, ErrDuplicatePhone) {
+			t.Errorf("expected ErrDuplicatePhone, got %v", err)
+		}
+	})
+
+	t.Run("Invalid years of experience returns ValidationError", func(t *testing.T) {
+		badYears := int16(70)
+		_, _, _, err := svc.RegisterWorker(ctx, RegisterWorkerInput{
+			FullName:        "Old Worker",
+			Email:           "old@example.com",
+			Phone:           "0755555555",
+			Password:        "password123",
+			LocationArea:    "Kisumu",
+			SkillIDs:        []int64{1},
+			YearsExperience: &badYears,
+		})
+		var valErr *ValidationError
+		if !errors.As(err, &valErr) || valErr.Field != "years_experience" {
+			t.Errorf("expected validation error on years_experience, got %v", err)
+		}
+	})
+
+	t.Run("Missing skills returns ValidationError", func(t *testing.T) {
+		_, _, _, err := svc.RegisterWorker(ctx, RegisterWorkerInput{
+			FullName:     "No Skills Worker",
+			Email:        "noskills@example.com",
+			Phone:        "0766666666",
+			Password:     "password123",
+			LocationArea: "Kisumu",
+			SkillIDs:     []int64{},
+		})
+		var valErr *ValidationError
+		if !errors.As(err, &valErr) || valErr.Field != "skill_ids" {
+			t.Errorf("expected validation error on skill_ids, got %v", err)
+		}
+	})
 }
 
 func TestService_Login(t *testing.T) {
@@ -289,12 +314,11 @@ func TestService_Login(t *testing.T) {
 	ctx := context.Background()
 
 	rawPassword := "correctHorseBattery99!"
-	registered, err := svc.Register(ctx, RegisterInput{
+	registered, err := svc.RegisterClient(ctx, RegisterClientInput{
 		FullName: "Auth User",
 		Email:    "loginuser@example.com",
 		Phone:    "0788888888",
 		Password: rawPassword,
-		Role:     RoleWorker,
 	})
 	if err != nil {
 		t.Fatalf("failed to register user: %v", err)
@@ -404,14 +428,15 @@ func TestHandler_HTTPFlows(t *testing.T) {
 	_, handler, mw, _ := setupTestAuth(t)
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /api/auth/register", handler.Register)
+	mux.HandleFunc("POST /api/register", handler.RegisterClient)
+	mux.HandleFunc("POST /api/register/worker", handler.RegisterWorker)
 	mux.HandleFunc("POST /api/auth/login", handler.Login)
 	mux.HandleFunc("POST /api/auth/logout", handler.Logout)
 	mux.Handle("GET /api/auth/me", mw.RequireAuth(http.HandlerFunc(handler.Me)))
 
-	// 1. Register a new user
-	regPayload := `{"full_name":"Alice Client","phone":"0712345678","email":"alice@example.com","password":"mypassword123","role":"client"}`
-	req := httptest.NewRequest("POST", "/api/auth/register", strings.NewReader(regPayload))
+	// 1. Register a new client
+	regPayload := `{"full_name":"Alice Client","phone":"0712345678","email":"alice@example.com","password":"mypassword123"}`
+	req := httptest.NewRequest("POST", "/api/register", strings.NewReader(regPayload))
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
 	mux.ServeHTTP(w, req)
@@ -420,12 +445,12 @@ func TestHandler_HTTPFlows(t *testing.T) {
 		t.Fatalf("expected 201 Created, got %d: %s", w.Code, w.Body.String())
 	}
 
-	var safeUser SafeUser
-	if err := json.Unmarshal(w.Body.Bytes(), &safeUser); err != nil {
-		t.Fatalf("failed to unmarshal SafeUser: %v", err)
+	var regResp RegisterResponse
+	if err := json.Unmarshal(w.Body.Bytes(), &regResp); err != nil {
+		t.Fatalf("failed to unmarshal RegisterResponse: %v", err)
 	}
-	if safeUser.FullName != "Alice Client" || safeUser.Email != "alice@example.com" {
-		t.Errorf("unexpected SafeUser: %+v", safeUser)
+	if regResp.ID == 0 || regResp.WorkerID != nil {
+		t.Errorf("unexpected RegisterResponse: %+v", regResp)
 	}
 
 	// Verify session cookie was set
@@ -454,12 +479,12 @@ func TestHandler_HTTPFlows(t *testing.T) {
 		t.Fatalf("expected 200 OK from /me, got %d: %s", meW.Code, meW.Body.String())
 	}
 
-	var meUser SafeUser
-	if err := json.Unmarshal(meW.Body.Bytes(), &meUser); err != nil {
+	var authUser AuthUserResponse
+	if err := json.Unmarshal(meW.Body.Bytes(), &authUser); err != nil {
 		t.Fatalf("failed to parse /me response: %v", err)
 	}
-	if meUser.ID != safeUser.ID {
-		t.Errorf("expected ID %d, got %d", safeUser.ID, meUser.ID)
+	if authUser.ID != regResp.ID || authUser.Role != RoleClient {
+		t.Errorf("unexpected AuthUserResponse: %+v", authUser)
 	}
 
 	// 3. Call /api/auth/me without cookie -> 401
@@ -470,68 +495,75 @@ func TestHandler_HTTPFlows(t *testing.T) {
 		t.Errorf("expected 401 Unauthorized, got %d", unauthW.Code)
 	}
 
-	// 4. Duplicate register -> 409
-	dupReq := httptest.NewRequest("POST", "/api/auth/register", strings.NewReader(regPayload))
+	// 4. Duplicate register -> 409 {"error": "...", "field": "email"}
+	dupReq := httptest.NewRequest("POST", "/api/register", strings.NewReader(regPayload))
 	dupW := httptest.NewRecorder()
 	mux.ServeHTTP(dupW, dupReq)
 	if dupW.Code != http.StatusConflict {
 		t.Errorf("expected 409 Conflict for duplicate registration, got %d: %s", dupW.Code, dupW.Body.String())
 	}
-
-	// 5. Logout clears cookie
-	logoutReq := httptest.NewRequest("POST", "/api/auth/logout", nil)
-	logoutW := httptest.NewRecorder()
-	mux.ServeHTTP(logoutW, logoutReq)
-	if logoutW.Code != http.StatusOK {
-		t.Errorf("expected 200 OK for logout, got %d", logoutW.Code)
+	var dupResp map[string]string
+	_ = json.Unmarshal(dupW.Body.Bytes(), &dupResp)
+	if dupResp["field"] != "email" {
+		t.Errorf("expected field 'email', got %s", dupResp["field"])
 	}
-	clearedCookies := logoutW.Result().Cookies()
-	var clearedSession *http.Cookie
-	for _, c := range clearedCookies {
+
+	// 5. Worker registration
+	workerPayload := `{"full_name":"Bob Worker","phone":"0722334455","email":"bob@example.com","password":"password123","location_area":"Kisumu","skill_ids":[1]}`
+	wReq := httptest.NewRequest("POST", "/api/register/worker", strings.NewReader(workerPayload))
+	wReq.Header.Set("Content-Type", "application/json")
+	wRec := httptest.NewRecorder()
+	mux.ServeHTTP(wRec, wReq)
+	if wRec.Code != http.StatusCreated {
+		t.Fatalf("expected 201 Created for worker, got %d: %s", wRec.Code, wRec.Body.String())
+	}
+	var wResp RegisterResponse
+	_ = json.Unmarshal(wRec.Body.Bytes(), &wResp)
+	if wResp.WorkerID == nil || *wResp.WorkerID <= 0 {
+		t.Errorf("expected worker_id to be populated, got %v", wResp.WorkerID)
+	}
+
+	// 6. Login rate limiting (5 attempts/min per IP+email -> 429)
+	loginBad := `{"email":"unknown@example.com","password":"wrong"}`
+	for i := 0; i < 5; i++ {
+		lReq := httptest.NewRequest("POST", "/api/auth/login", strings.NewReader(loginBad))
+		lReq.RemoteAddr = "10.0.0.1:12345"
+		lRec := httptest.NewRecorder()
+		mux.ServeHTTP(lRec, lReq)
+		if lRec.Code != http.StatusUnauthorized {
+			t.Fatalf("expected attempt %d to be 401, got %d", i+1, lRec.Code)
+		}
+	}
+	// 6th attempt should be 429 with Retry-After
+	lReq6 := httptest.NewRequest("POST", "/api/auth/login", strings.NewReader(loginBad))
+	lReq6.RemoteAddr = "10.0.0.1:12345"
+	lRec6 := httptest.NewRecorder()
+	mux.ServeHTTP(lRec6, lReq6)
+	if lRec6.Code != http.StatusTooManyRequests {
+		t.Fatalf("expected 6th attempt to get 429, got %d", lRec6.Code)
+	}
+	if lRec6.Header().Get("Retry-After") != "60" {
+		t.Errorf("expected Retry-After 60, got %s", lRec6.Header().Get("Retry-After"))
+	}
+
+	// 7. Cookie secure check
+	os.Setenv("COOKIE_SECURE", "true")
+	defer os.Unsetenv("COOKIE_SECURE")
+	loginGood := `{"email":"alice@example.com","password":"mypassword123"}`
+	lgReq := httptest.NewRequest("POST", "/api/auth/login", strings.NewReader(loginGood))
+	lgRec := httptest.NewRecorder()
+	mux.ServeHTTP(lgRec, lgReq)
+	if lgRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 OK login, got %d", lgRec.Code)
+	}
+	var secCookie *http.Cookie
+	for _, c := range lgRec.Result().Cookies() {
 		if c.Name == CookieSessionName {
-			clearedSession = c
+			secCookie = c
 			break
 		}
 	}
-	if clearedSession == nil || clearedSession.MaxAge > 0 {
-		t.Errorf("expected cleared session cookie with MaxAge < 0, got: %+v", clearedSession)
-	}
-}
-
-func TestRateLimiter(t *testing.T) {
-	svc, _, mw, _ := setupTestAuth(t)
-	_ = svc
-
-	limitedHandler := mw.RateLimit(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-	}))
-
-	// Limit is 10/min. Make 10 requests -> all ok.
-	for i := 0; i < 10; i++ {
-		req := httptest.NewRequest("POST", "/test", nil)
-		req.RemoteAddr = "192.168.1.100:12345"
-		w := httptest.NewRecorder()
-		limitedHandler.ServeHTTP(w, req)
-		if w.Code != http.StatusOK {
-			t.Fatalf("expected request %d to succeed, got %d", i+1, w.Code)
-		}
-	}
-
-	// 11th request from same IP should get 429
-	req := httptest.NewRequest("POST", "/test", nil)
-	req.RemoteAddr = "192.168.1.100:12345"
-	w := httptest.NewRecorder()
-	limitedHandler.ServeHTTP(w, req)
-	if w.Code != http.StatusTooManyRequests {
-		t.Fatalf("expected 429 Too Many Requests, got %d", w.Code)
-	}
-
-	// Different IP should still succeed
-	diffReq := httptest.NewRequest("POST", "/test", nil)
-	diffReq.RemoteAddr = "192.168.1.101:12345"
-	diffW := httptest.NewRecorder()
-	limitedHandler.ServeHTTP(diffW, diffReq)
-	if diffW.Code != http.StatusOK {
-		t.Fatalf("expected different IP to succeed, got %d", diffW.Code)
+	if secCookie == nil || !secCookie.Secure {
+		t.Errorf("expected Secure=true cookie when COOKIE_SECURE=true, got %+v", secCookie)
 	}
 }

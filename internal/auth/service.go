@@ -20,7 +20,7 @@ const (
 	MinPasswordLen  = 8
 	MaxPasswordLen  = 72
 	MinFullNameLen  = 2
-	MaxFullNameLen  = 120
+	MaxFullNameLen  = 100
 	MinSecretLen    = 32
 )
 
@@ -49,7 +49,7 @@ type Claims struct {
 	jwt.RegisteredClaims
 }
 
-// Service provides authentication business logic.
+// Service provides authentication and registration business logic.
 type Service struct {
 	repo      Repository
 	jwtSecret []byte
@@ -70,10 +70,9 @@ func NewService(repo Repository, jwtSecret string) (*Service, error) {
 	}, nil
 }
 
-// NormalizeKenyanPhone normalizes Kenyan phone numbers to +2547XXXXXXXX or +2541XXXXXXXX.
-// Accepts: 07..., 01..., 2547..., 2541..., +2547..., +2541...
+// NormalizeKenyanPhone normalizes Kenyan phone numbers to +254XXXXXXXXX.
+// Accepts: 07..., 01..., 7..., 1..., 254..., +254...
 func NormalizeKenyanPhone(raw string) (string, error) {
-	// Strip all whitespace, hyphens, parentheses
 	re := regexp.MustCompile(`[\s\-\(\)\.]+`)
 	cleaned := re.ReplaceAllString(raw, "")
 
@@ -84,39 +83,71 @@ func NormalizeKenyanPhone(raw string) (string, error) {
 		digits = cleaned[3:]
 	} else if strings.HasPrefix(cleaned, "0") {
 		digits = cleaned[1:]
+	} else if len(cleaned) == 9 && (cleaned[0] == '7' || cleaned[0] == '1') {
+		digits = cleaned
 	} else {
-		return "", fmt.Errorf("%w: phone number must start with 07, 01, +254, or 254", ErrValidation)
+		return "", &ValidationError{Field: "phone", Message: "phone number must start with 07, 01, 7, 1, +254, or 254"}
 	}
 
-	// Must be exactly 9 digits and start with 7 or 1
 	if len(digits) != 9 {
-		return "", fmt.Errorf("%w: Kenyan phone number must have 9 digits after country/trunk code", ErrValidation)
+		return "", &ValidationError{Field: "phone", Message: "Kenyan phone number must have 9 digits after country/trunk code"}
 	}
 	if digits[0] != '7' && digits[0] != '1' {
-		return "", fmt.Errorf("%w: phone number must begin with 7 or 1 (e.g. 07... or 01...)", ErrValidation)
+		return "", &ValidationError{Field: "phone", Message: "phone number must begin with 7 or 1 (e.g. 07... or 01...)"}
 	}
 	for _, c := range digits {
 		if c < '0' || c > '9' {
-			return "", fmt.Errorf("%w: phone number contains non-digit characters", ErrValidation)
+			return "", &ValidationError{Field: "phone", Message: "phone number contains non-digit characters"}
 		}
 	}
 
 	return "+254" + digits, nil
 }
 
-// Register validates input, hashes password with bcrypt (cost 12), and creates the user.
-func (s *Service) Register(ctx context.Context, input RegisterInput) (*User, error) {
-	fullName := strings.TrimSpace(input.FullName)
+func validateFullName(name string) (string, error) {
+	fullName := strings.TrimSpace(name)
 	if len(fullName) < MinFullNameLen || len(fullName) > MaxFullNameLen {
-		return nil, fmt.Errorf("%w: full_name must be between %d and %d characters", ErrValidation, MinFullNameLen, MaxFullNameLen)
+		return "", &ValidationError{
+			Field:   "full_name",
+			Message: fmt.Sprintf("full_name must be between %d and %d characters", MinFullNameLen, MaxFullNameLen),
+		}
+	}
+	return fullName, nil
+}
+
+func validateEmail(raw string) (string, error) {
+	email := strings.ToLower(strings.TrimSpace(raw))
+	if email == "" {
+		return "", &ValidationError{Field: "email", Message: "email is required"}
+	}
+	parsed, err := mail.ParseAddress(email)
+	if err != nil || parsed.Address != email {
+		return "", &ValidationError{Field: "email", Message: "invalid email address format"}
+	}
+	return email, nil
+}
+
+func validatePassword(password string) error {
+	pBytes := []byte(password)
+	if len(pBytes) < MinPasswordLen || len(pBytes) > MaxPasswordLen {
+		return &ValidationError{
+			Field:   "password",
+			Message: fmt.Sprintf("password must be between %d and %d bytes", MinPasswordLen, MaxPasswordLen),
+		}
+	}
+	return nil
+}
+
+// RegisterClient validates client input and creates a user with role 'client'.
+func (s *Service) RegisterClient(ctx context.Context, input RegisterClientInput) (*User, error) {
+	fullName, err := validateFullName(input.FullName)
+	if err != nil {
+		return nil, err
 	}
 
-	email := strings.ToLower(strings.TrimSpace(input.Email))
-	if email == "" {
-		return nil, fmt.Errorf("%w: email is required", ErrValidation)
-	}
-	if _, err := mail.ParseAddress(email); err != nil {
-		return nil, fmt.Errorf("%w: invalid email address format", ErrValidation)
+	email, err := validateEmail(input.Email)
+	if err != nil {
+		return nil, err
 	}
 
 	phone, err := NormalizeKenyanPhone(input.Phone)
@@ -124,13 +155,8 @@ func (s *Service) Register(ctx context.Context, input RegisterInput) (*User, err
 		return nil, err
 	}
 
-	if len(input.Password) < MinPasswordLen || len(input.Password) > MaxPasswordLen {
-		return nil, fmt.Errorf("%w: password must be between %d and %d characters", ErrValidation, MinPasswordLen, MaxPasswordLen)
-	}
-
-	role := strings.ToLower(strings.TrimSpace(input.Role))
-	if role != RoleClient && role != RoleWorker {
-		return nil, fmt.Errorf("%w: role must be 'client' or 'worker'", ErrValidation)
+	if err := validatePassword(input.Password); err != nil {
+		return nil, err
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(input.Password), BcryptCost)
@@ -143,7 +169,7 @@ func (s *Service) Register(ctx context.Context, input RegisterInput) (*User, err
 		Phone:        phone,
 		PasswordHash: string(hash),
 		FullName:     fullName,
-		Role:         role,
+		Role:         RoleClient,
 	}
 
 	id, err := s.repo.Create(ctx, user)
@@ -155,8 +181,95 @@ func (s *Service) Register(ctx context.Context, input RegisterInput) (*User, err
 	return user, nil
 }
 
+// RegisterWorker validates worker input and creates user, profile, and skill associations in one transaction.
+func (s *Service) RegisterWorker(ctx context.Context, input RegisterWorkerInput) (int64, int64, *User, error) {
+	fullName, err := validateFullName(input.FullName)
+	if err != nil {
+		return 0, 0, nil, err
+	}
+
+	email, err := validateEmail(input.Email)
+	if err != nil {
+		return 0, 0, nil, err
+	}
+
+	phone, err := NormalizeKenyanPhone(input.Phone)
+	if err != nil {
+		return 0, 0, nil, err
+	}
+
+	if err := validatePassword(input.Password); err != nil {
+		return 0, 0, nil, err
+	}
+
+	locationArea := strings.TrimSpace(input.LocationArea)
+	if locationArea == "" || len(locationArea) > 100 {
+		return 0, 0, nil, &ValidationError{Field: "location_area", Message: "location_area is required and must be <= 100 characters"}
+	}
+
+	if len(input.SkillIDs) == 0 {
+		return 0, 0, nil, &ValidationError{Field: "skill_ids", Message: "at least one skill ID is required"}
+	}
+
+	seenSkills := make(map[int64]bool)
+	var uniqueSkillIDs []int64
+	for _, sid := range input.SkillIDs {
+		if sid <= 0 {
+			return 0, 0, nil, &ValidationError{Field: "skill_ids", Message: "invalid skill ID: must be positive"}
+		}
+		if !seenSkills[sid] {
+			seenSkills[sid] = true
+			uniqueSkillIDs = append(uniqueSkillIDs, sid)
+		}
+	}
+
+	if input.Bio != nil && len(*input.Bio) > 1000 {
+		return 0, 0, nil, &ValidationError{Field: "bio", Message: "bio must not exceed 1000 characters"}
+	}
+
+	if input.YearsExperience != nil {
+		if *input.YearsExperience < 0 || *input.YearsExperience > 60 {
+			return 0, 0, nil, &ValidationError{Field: "years_experience", Message: "years_experience must be between 0 and 60"}
+		}
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(input.Password), BcryptCost)
+	if err != nil {
+		return 0, 0, nil, fmt.Errorf("failed to hash password: %w", err)
+	}
+
+	user := &User{
+		Email:        email,
+		Phone:        phone,
+		PasswordHash: string(hash),
+		FullName:     fullName,
+		Role:         RoleWorker,
+	}
+
+	userID, profileID, err := s.repo.CreateWorker(ctx, user, input.Bio, locationArea, input.YearsExperience, uniqueSkillIDs)
+	if err != nil {
+		return 0, 0, nil, err
+	}
+	user.ID = userID
+
+	return userID, profileID, user, nil
+}
+
+// Register remains for generic registration backwards-compatibility.
+func (s *Service) Register(ctx context.Context, input RegisterInput) (*User, error) {
+	role := strings.ToLower(strings.TrimSpace(input.Role))
+	if role == RoleWorker {
+		return nil, &ValidationError{Field: "role", Message: "use /api/register/worker to register workers"}
+	}
+	return s.RegisterClient(ctx, RegisterClientInput{
+		FullName: input.FullName,
+		Phone:    input.Phone,
+		Email:    input.Email,
+		Password: input.Password,
+	})
+}
+
 // Login validates credentials and returns the authenticated user.
-// Uses a dummy bcrypt compare when the user is not found to prevent timing attacks.
 func (s *Service) Login(ctx context.Context, input LoginInput) (*User, error) {
 	email := strings.ToLower(strings.TrimSpace(input.Email))
 	password := input.Password
@@ -168,7 +281,6 @@ func (s *Service) Login(ctx context.Context, input LoginInput) (*User, error) {
 	user, err := s.repo.GetByEmail(ctx, email)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
-			// Equalize timing by running dummy compare
 			_ = bcrypt.CompareHashAndPassword(dummyBcryptHash, []byte(password))
 			return nil, ErrInvalidCredentials
 		}
@@ -188,6 +300,28 @@ func (s *Service) GetUserByID(ctx context.Context, id int64) (*User, error) {
 		return nil, ErrNotFound
 	}
 	return s.repo.GetByID(ctx, id)
+}
+
+// GetAuthUser fetches full user profile and worker metadata for GET /api/auth/me.
+func (s *Service) GetAuthUser(ctx context.Context, userID int64) (*AuthUserResponse, error) {
+	user, err := s.GetUserByID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	workerID, isVerified, err := s.repo.GetWorkerProfileByUserID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	return &AuthUserResponse{
+		ID:         user.ID,
+		FullName:   user.FullName,
+		Email:      user.Email,
+		Role:       user.Role,
+		WorkerID:   workerID,
+		IsVerified: isVerified,
+	}, nil
 }
 
 // GenerateToken generates a signed HS256 JWT for the user with a 7-day expiration.

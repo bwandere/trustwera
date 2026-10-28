@@ -9,6 +9,16 @@ const (
 	RoleAdmin  = "admin"
 )
 
+// ValidationError represents a field-specific validation failure.
+type ValidationError struct {
+	Field   string `json:"field"`
+	Message string `json:"error"`
+}
+
+func (v *ValidationError) Error() string {
+	return v.Message
+}
+
 // User represents an account in the users table.
 type User struct {
 	ID           int64     `json:"id"`
@@ -47,6 +57,42 @@ type RegisterInput struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
 	Role     string `json:"role"`
+}
+
+// RegisterClientInput holds input for client registration (POST /api/register).
+type RegisterClientInput struct {
+	FullName string `json:"full_name"`
+	Phone    string `json:"phone"`
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
+// RegisterWorkerInput holds input for worker registration (POST /api/register/worker).
+type RegisterWorkerInput struct {
+	FullName        string  `json:"full_name"`
+	Phone           string  `json:"phone"`
+	Email           string  `json:"email"`
+	Password        string  `json:"password"`
+	Bio             *string `json:"bio"`
+	LocationArea    string  `json:"location_area"`
+	YearsExperience *int16  `json:"years_experience"`
+	SkillIDs        []int64 `json:"skill_ids"`
+}
+
+// RegisterResponse holds the response payload for registration endpoints.
+type RegisterResponse struct {
+	ID       int64  `json:"id"`
+	WorkerID *int64 `json:"worker_id"`
+}
+
+// AuthUserResponse represents the response format for GET /api/auth/me.
+type AuthUserResponse struct {
+	ID         int64  `json:"id"`
+	FullName   string `json:"full_name"`
+	Email      string `json:"email"`
+	Role       string `json:"role"`
+	WorkerID   *int64 `json:"worker_id"`
+	IsVerified bool   `json:"is_verified"`
 }
 
 // LoginInput holds user login input.

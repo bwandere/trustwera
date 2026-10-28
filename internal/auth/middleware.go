@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net"
 	"net/http"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -47,8 +48,11 @@ func NewMiddleware(service *Service, allowedOrigin string) *Middleware {
 	}
 }
 
-// isSecureCookie returns true if the connection is HTTPS or not on localhost.
+// isSecureCookie returns true if COOKIE_SECURE is true, connection is HTTPS, or not on localhost.
 func isSecureCookie(r *http.Request) bool {
+	if os.Getenv("COOKIE_SECURE") == "true" {
+		return true
+	}
 	if r.Header.Get("X-Forwarded-Proto") == "https" || r.TLS != nil {
 		return true
 	}

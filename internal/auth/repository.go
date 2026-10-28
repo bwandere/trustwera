@@ -18,11 +18,13 @@ var (
 	ErrDuplicatePhone = errors.New("phone number already registered")
 )
 
-// Repository defines data access operations for users.
+// Repository defines data access operations for users and worker registration.
 type Repository interface {
 	Create(ctx context.Context, user *User) (int64, error)
+	CreateWorker(ctx context.Context, user *User, bio *string, locationArea string, yearsExperience *int16, skillIDs []int64) (userID int64, profileID int64, err error)
 	GetByEmail(ctx context.Context, email string) (*User, error)
 	GetByID(ctx context.Context, id int64) (*User, error)
+	GetWorkerProfileByUserID(ctx context.Context, userID int64) (workerID *int64, isVerified bool, err error)
 }
 
 type postgresRepository struct {
@@ -65,6 +67,67 @@ func (r *postgresRepository) Create(ctx context.Context, user *User) (int64, err
 	}
 
 	return user.ID, nil
+}
+
+// CreateWorker creates a user, worker profile, and skill associations in a single transaction.
+func (r *postgresRepository) CreateWorker(ctx context.Context, user *User, bio *string, locationArea string, yearsExperience *int16, skillIDs []int64) (int64, int64, error) {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return 0, 0, fmt.Errorf("failed to begin transaction: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	userQuery := `
+		INSERT INTO users (email, phone, password_hash, full_name, role)
+		VALUES ($1, $2, $3, $4, $5)
+		RETURNING id, created_at
+	`
+	err = tx.QueryRow(ctx, userQuery,
+		user.Email,
+		user.Phone,
+		user.PasswordHash,
+		user.FullName,
+		RoleWorker,
+	).Scan(&user.ID, &user.CreatedAt)
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			if pgErr.ConstraintName == "users_email_key" || strings.Contains(pgErr.Detail, "email") {
+				return 0, 0, ErrDuplicateEmail
+			}
+			if pgErr.ConstraintName == "users_phone_key" || strings.Contains(pgErr.Detail, "phone") {
+				return 0, 0, ErrDuplicatePhone
+			}
+		}
+		return 0, 0, fmt.Errorf("failed to create user: %w", err)
+	}
+
+	profileQuery := `
+		INSERT INTO worker_profiles (user_id, bio, location_area, years_experience, is_available, is_verified)
+		VALUES ($1, $2, $3, $4, true, false)
+		RETURNING id
+	`
+	var profileID int64
+	err = tx.QueryRow(ctx, profileQuery, user.ID, bio, locationArea, yearsExperience).Scan(&profileID)
+	if err != nil {
+		return 0, 0, fmt.Errorf("failed to create worker profile: %w", err)
+	}
+
+	if len(skillIDs) > 0 {
+		skillQuery := `INSERT INTO worker_skills (worker_profile_id, skill_id) VALUES ($1, $2)`
+		for _, skillID := range skillIDs {
+			_, err = tx.Exec(ctx, skillQuery, profileID, skillID)
+			if err != nil {
+				return 0, 0, fmt.Errorf("failed to associate skill %d: %w", skillID, err)
+			}
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return 0, 0, fmt.Errorf("failed to commit transaction: %w", err)
+	}
+
+	return user.ID, profileID, nil
 }
 
 // GetByEmail retrieves a user by email address.
@@ -119,4 +182,26 @@ func (r *postgresRepository) GetByID(ctx context.Context, id int64) (*User, erro
 	}
 
 	return &u, nil
+}
+
+// GetWorkerProfileByUserID retrieves the worker profile ID and verification status for a user.
+func (r *postgresRepository) GetWorkerProfileByUserID(ctx context.Context, userID int64) (*int64, bool, error) {
+	query := `
+		SELECT id, is_verified
+		FROM worker_profiles
+		WHERE user_id = $1
+	`
+	var (
+		workerID   int64
+		isVerified bool
+	)
+	err := r.pool.QueryRow(ctx, query, userID).Scan(&workerID, &isVerified)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, false, nil
+		}
+		return nil, false, fmt.Errorf("failed to lookup worker profile: %w", err)
+	}
+
+	return &workerID, isVerified, nil
 }

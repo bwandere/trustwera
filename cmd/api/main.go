@@ -51,27 +51,50 @@ func notFoundHandler(rootDir string) http.HandlerFunc {
 	}
 }
 
-func setupRouter(pool *pgxpool.Pool, authHandler *auth.Handler, authMiddleware *auth.Middleware, workerHandler *worker.Handler, rootDir string) http.Handler {
+func securityHeadersMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		w.Header().Set("Permissions-Policy", "geolocation=(self)")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'")
+		next.ServeHTTP(w, r)
+	})
+}
+
+func redirectWithQuery(target string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		u := *r.URL
+		u.Path = target
+		http.Redirect(w, r, u.String(), http.StatusMovedPermanently)
+	}
+}
+
+func setupRouter(pool *pgxpool.Pool, authService *auth.Service, authHandler *auth.Handler, authMiddleware *auth.Middleware, workerHandler *worker.Handler, rootDir string) http.Handler {
 	mux := http.NewServeMux()
 
-	// Auth API routes
+	// Auth and registration API routes
 	if authHandler != nil && authMiddleware != nil {
-		mux.Handle("POST /api/auth/register", authMiddleware.RateLimit(http.HandlerFunc(authHandler.Register)))
-		mux.Handle("POST /api/auth/login", authMiddleware.RateLimit(http.HandlerFunc(authHandler.Login)))
+		mux.Handle("POST /api/register", authMiddleware.RateLimit(http.HandlerFunc(authHandler.RegisterClient)))
+		mux.Handle("POST /api/register/worker", authMiddleware.RateLimit(http.HandlerFunc(authHandler.RegisterWorker)))
+		mux.Handle("POST /api/auth/register", authMiddleware.RateLimit(http.HandlerFunc(authHandler.RegisterClient)))
+		mux.HandleFunc("POST /api/auth/login", authHandler.Login)
 		mux.HandleFunc("POST /api/auth/logout", authHandler.Logout)
 		mux.Handle("GET /api/auth/me", authMiddleware.RequireAuth(http.HandlerFunc(authHandler.Me)))
 	}
 
-	// Worker profile API routes
+	// Worker profile and skills API routes
 	if workerHandler != nil {
+		mux.HandleFunc("GET /api/skills", workerHandler.Skills)
+		mux.HandleFunc("GET /api/workers", workerHandler.List)
+		mux.HandleFunc("GET /api/workers/{id}", workerHandler.GetByID)
+
 		if authMiddleware != nil {
-			mux.Handle("GET /api/workers", authMiddleware.OptionalAuth(http.HandlerFunc(workerHandler.List)))
-			mux.Handle("POST /api/workers", authMiddleware.RequireRole(auth.RoleWorker, http.HandlerFunc(workerHandler.Create)))
-			mux.Handle("GET /api/workers/{id}", authMiddleware.OptionalAuth(http.HandlerFunc(workerHandler.GetByID)))
+			mux.Handle("GET /api/workers/{id}/contact", authMiddleware.RequireAuth(http.HandlerFunc(workerHandler.Contact)))
+			mux.Handle("PUT /api/workers/{id}", authMiddleware.RequireAuth(http.HandlerFunc(workerHandler.Update)))
 		} else {
-			mux.HandleFunc("GET /api/workers", workerHandler.List)
-			mux.HandleFunc("POST /api/workers", workerHandler.Create)
-			mux.HandleFunc("GET /api/workers/{id}", workerHandler.GetByID)
+			mux.HandleFunc("GET /api/workers/{id}/contact", workerHandler.Contact)
+			mux.HandleFunc("PUT /api/workers/{id}", workerHandler.Update)
 		}
 	}
 
@@ -87,43 +110,80 @@ func setupRouter(pool *pgxpool.Pool, authHandler *auth.Handler, authMiddleware *
 		_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 	})
 
-	// Assets: serve only /assets/ directory via StripPrefix + FileServer rooted at ./assets,
-	// wrapped so requests for directories return 404 (no directory listings).
+	// Assets: serve only /assets/ directory via StripPrefix + FileServer rooted at ./assets
 	assetsDir := filepath.Join(rootDir, "assets")
 	fileServer := http.FileServer(noDirFS{fs: http.Dir(assetsDir)})
 	mux.Handle("/assets/", http.StripPrefix("/assets/", fileServer))
 	mux.HandleFunc("GET /assets", notFoundHandler(rootDir))
 
-	// Explicit HTML routes
+	// Protected internal and configuration paths
+	protectPath := func(prefix string) {
+		mux.HandleFunc(prefix, notFoundHandler(rootDir))
+	}
+	protectPath("GET /.env")
+	protectPath("GET /.git")
+	protectPath("GET /.git/")
+	protectPath("GET /internal/")
+	protectPath("GET /db/")
+	protectPath("GET /cmd/")
+
+	// Root route: serves home/index.html when session is valid, otherwise index.html (welcome)
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		var hasValidSession bool
+		if cookie, err := r.Cookie(auth.CookieSessionName); err == nil && cookie.Value != "" && authService != nil {
+			if _, err := authService.ValidateToken(cookie.Value); err == nil {
+				hasValidSession = true
+			}
+		}
+
+		if hasValidSession {
+			homePath := filepath.Join(rootDir, "home", "index.html")
+			if _, err := os.Stat(homePath); err == nil {
+				http.ServeFile(w, r, homePath)
+				return
+			}
+		}
 		http.ServeFile(w, r, filepath.Join(rootDir, "index.html"))
 	})
-	mux.HandleFunc("GET /workers", func(w http.ResponseWriter, r *http.Request) {
-		http.ServeFile(w, r, filepath.Join(rootDir, "workers", "index.html"))
-	})
+
+	// Folder-style routes (trailing slash) and 301 redirects (without trailing slash)
+	routes := []struct {
+		folder string
+		file   string
+	}{
+		{"workers", filepath.Join("workers", "index.html")},
+		{"become-a-worker", filepath.Join("become-a-worker", "index.html")},
+		{"register", filepath.Join("register", "index.html")},
+		{"login", filepath.Join("login", "index.html")},
+		{"about", filepath.Join("about", "index.html")},
+		{"account", filepath.Join("account", "index.html")},
+		{"home", filepath.Join("home", "index.html")},
+	}
+
+	for _, route := range routes {
+		folderPath := "/" + route.folder
+		targetSlash := folderPath + "/"
+		filePath := filepath.Join(rootDir, route.file)
+
+		mux.HandleFunc("GET "+folderPath+"/{$}", func(w http.ResponseWriter, r *http.Request) {
+			http.ServeFile(w, r, filePath)
+		})
+		mux.HandleFunc("GET "+folderPath, redirectWithQuery(targetSlash))
+	}
+
+	// Worker profile details page
 	mux.HandleFunc("GET /workers/{id}", func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFile(w, r, filepath.Join(rootDir, "workers", "profile.html"))
 	})
-	mux.HandleFunc("GET /become-a-worker", func(w http.ResponseWriter, r *http.Request) {
-		http.ServeFile(w, r, filepath.Join(rootDir, "become-a-worker", "index.html"))
-	})
-	mux.HandleFunc("GET /register", func(w http.ResponseWriter, r *http.Request) {
-		http.ServeFile(w, r, filepath.Join(rootDir, "register", "index.html"))
-	})
-	mux.HandleFunc("GET /login", func(w http.ResponseWriter, r *http.Request) {
-		http.ServeFile(w, r, filepath.Join(rootDir, "login", "index.html"))
-	})
-	mux.HandleFunc("GET /about", func(w http.ResponseWriter, r *http.Request) {
-		http.ServeFile(w, r, filepath.Join(rootDir, "about", "index.html"))
-	})
 
-	// Unknown paths return styled 404 (or plain 404 if 404.html is missing)
+	// Unknown paths return styled 404
 	mux.HandleFunc("/", notFoundHandler(rootDir))
 
+	var handler http.Handler = mux
 	if authMiddleware != nil {
-		return authMiddleware.CORS(mux)
+		handler = authMiddleware.CORS(handler)
 	}
-	return mux
+	return securityHeadersMiddleware(handler)
 }
 
 func main() {
@@ -155,7 +215,7 @@ func main() {
 	workerService := worker.NewService(workerRepo)
 	workerHandler := worker.NewHandler(workerService)
 
-	router := setupRouter(pool, authHandler, authMiddleware, workerHandler, webRoot())
+	router := setupRouter(pool, authService, authHandler, authMiddleware, workerHandler, webRoot())
 
 	addr := ":" + port()
 	log.Printf("TrustWera server serving on http://localhost%s", addr)

@@ -497,6 +497,18 @@ textarea:focus-visible {
   display: block;
 }
 
+.hero__gradient-panel {
+  width: 100%;
+  max-width: 520px;
+  height: 280px;
+  border-radius: var(--radius-lg, 16px);
+  background: linear-gradient(135deg, rgba(30, 58, 138, 0.08) 0%, rgba(22, 163, 74, 0.08) 50%, rgba(245, 158, 11, 0.08) 100%);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .hero__content h1{
     max-width: 10ch;
     line-height: 1.05;

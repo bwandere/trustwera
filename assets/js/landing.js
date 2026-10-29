@@ -46,7 +46,10 @@
       }
 
       const queryString = params.toString();
-      const targetURL = '/workers' + (queryString ? '?' + queryString : '');
+      const prefix = (window.TrustWera && window.TrustWera.auth && window.TrustWera.auth.getPathPrefix)
+        ? window.TrustWera.auth.getPathPrefix()
+        : (window.location.pathname.includes('/home') ? '../' : '');
+      const targetURL = `${prefix}workers/${queryString ? '?' + queryString : ''}`;
       window.location.href = targetURL;
     });
   }

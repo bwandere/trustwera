@@ -4,24 +4,28 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TrustWera — Find Trusted Local Workers Near You</title>
-  <meta name="description" content="TrustWera connects local skilled and casual workers with households and small businesses across Kenya. Optional identity verification with ID Verified badge.">
+  <meta name="description" content="Connect with verified electricians, plumbers, painters, cleaners, and skilled tradespeople in your Kenyan neighborhood. Verification is optional and hiring is direct.">
 
-  <!-- Google Fonts: Fraunces (display, for warmth/character in headings) + Work Sans (body, clean and legible) -->
+  <!-- Google Fonts: Fraunces (display) + Work Sans (body) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600&display=swap" as="style">
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="preload" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&display=swap" as="style">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/welcome.css">
 </head>
 <body>
 
-<a href="#main-content" class="skip-to-content">Skip to main content</a>
+  <!-- Top Scroll Progress Indicator -->
+  <div class="scroll-progress" aria-hidden="true"></div>
 
-  <!-- ============ NAVIGATION ============ -->
-  <header class="site-header">
+  <a href="#main-content" class="skip-to-content">Skip to main content</a>
+
+  <!-- ============ STICKY HEADER ============ -->
+  <header class="site-header site-header--welcome">
     <nav class="navbar" aria-label="Main navigation">
-      <a href="/" class="navbar__logo">
+      <a href="./" class="navbar__logo">
         <svg class="navbar__logo-icon" width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
           <circle cx="14" cy="14" r="14" fill="#1E3A8A"/>
           <path d="M8 14.5L12 18.5L20 10.5" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -37,16 +41,15 @@
 
       <div class="navbar__menu" id="navbar-menu">
         <ul class="navbar__links">
-          <li><a href="/" aria-current="page">Home</a></li>
-          <li><a href="/workers">Find Workers</a></li>
-          <li><a href="/become-a-worker">Become a Worker</a></li>
-          <li><a href="/about">About</a></li>
+          <li><a href="workers/">Find Workers</a></li>
+          <li><a href="become-a-worker/">Become a Worker</a></li>
+          <li><a href="about/">About</a></li>
         </ul>
 
         <div class="navbar__actions" data-auth-actions>
-          <a href="/login" class="btn btn--ghost">Login</a>
-          <a href="/register" class="btn btn--outline">Register</a>
-          <a href="/workers" class="btn btn--primary">Hire a Worker</a>
+          <a href="login/" class="btn btn--ghost">Login</a>
+          <a href="register/" class="btn btn--outline">Register</a>
+          <a href="workers/" class="btn btn--primary">Hire a Worker</a>
         </div>
       </div>
     </nav>
@@ -54,215 +57,184 @@
 
   <main id="main-content">
 
-    <!-- ============ HERO ============ -->
-    <section class="hero" aria-labelledby="hero-heading">
-      <div class="hero__content">
-        <p class="hero__eyebrow">
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" style="margin-right: 4px; vertical-align: middle;">
-            <path d="M10 3L4.5 8.5L2 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          Look for the ID Verified badge on verified profiles
-        </p>
-        <h1 id="hero-heading">Find Trusted Local Workers Near You</h1>
-        <p class="hero__subheading">
-          Connect with electricians, plumbers, cleaners, gardeners, painters, mechanics, security guards and more in your community.
-        </p>
-        <div class="hero__actions">
-          <a href="/workers" class="btn btn--primary btn--large">Hire Someone</a>
-          <a href="/become-a-worker" class="btn btn--outline btn--large">Become a Worker</a>
+    <!-- ============ HERO SECTION ============ -->
+    <section class="welcome-hero" aria-labelledby="welcome-hero-heading">
+      <div class="welcome-hero__container">
+        <div class="welcome-hero__text">
+          <div class="welcome-hero__eyebrow">
+            <svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M10 3L4.5 8.5L2 6" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Verified Local Directory &bull; Kenya</span>
+          </div>
+
+          <h1 id="welcome-hero-heading" class="welcome-hero__title">
+            Find a trusted <span class="welcome-hero__rotating-word" aria-live="off">electrician</span> near you
+          </h1>
+
+          <p class="welcome-hero__subtitle">
+            Connect directly with skilled and casual workers in your neighbourhood. Transparent listings, optional identity verification, and zero platform fees.
+          </p>
+
+          <div class="welcome-hero__ctas">
+            <a href="workers/" class="btn btn--primary btn--large">Find a Worker</a>
+            <a href="become-a-worker/" class="btn btn--outline btn--large">Join as a Worker</a>
+            <a href="login/" class="welcome-hero__signin-link">Sign in &rarr;</a>
+          </div>
+        </div>
+
+        <div class="welcome-hero__visual-wrap">
+          <!-- Floating Trade Chips with Parallax -->
+          <div class="floating-chip floating-chip--top-left" aria-hidden="true">
+            <span>⚡</span> Electricians Available
+          </div>
+          <div class="floating-chip floating-chip--mid-right" aria-hidden="true">
+            <span>🔧</span> Local Plumbers
+          </div>
+          <div class="floating-chip floating-chip--bottom-right" aria-hidden="true">
+            <span>✨</span> Trusted Cleaners
+          </div>
+
+          <!-- Hero Image Card with Pointer Tilt & Fallback -->
+          <div class="welcome-hero__visual">
+            <div class="welcome-hero__card">
+              <picture>
+                <source srcset="assets/images/hero-welcome.webp" type="image/webp">
+                <img src="assets/images/hero-welcome.jpg" alt="Skilled and casual workers in Kenyan communities" class="welcome-hero__img" width="560" height="340" fetchpriority="high" onerror="this.style.display='none'; if(this.parentElement.nextElementSibling) this.parentElement.nextElementSibling.style.display='flex';">
+              </picture>
+              <div class="welcome-hero__fallback" style="display: none;" aria-hidden="true">
+                <div style="font-size: 3rem; margin-bottom: 0.75rem;">🤝</div>
+                <h3 style="font-size: 1.5rem; margin: 0 0 0.5rem 0;">Trusted Local Hands</h3>
+                <p style="margin: 0; font-size: 0.95rem; opacity: 0.9; max-width: 320px;">
+                  Connecting households with verified tradespeople across Kenya.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="hero__media">
-        <img src="/assets/images/hero-trades.jpg" alt="Illustration of local skilled and casual tradespeople including an electrician, gardener, painter, plumber, cleaner, and security guard" class="hero__image">
+    </section>
+
+    <!-- ============ AUDIENCE TOGGLE SECTION ============ -->
+    <section class="audience-section reveal-on-scroll" aria-labelledby="audience-heading">
+      <h2 id="audience-heading" class="visually-hidden">Choose Your Goal</h2>
+      
+      <div class="audience-toggle-wrapper" role="tablist" aria-label="Audience options">
+        <button type="button" role="tab" id="audience-btn-help" class="audience-toggle__btn audience-toggle__btn--active" aria-selected="true" aria-controls="audience-help-panel">
+          I Need Help
+        </button>
+        <button type="button" role="tab" id="audience-btn-services" class="audience-toggle__btn" aria-selected="false" aria-controls="audience-services-panel">
+          I Offer Services
+        </button>
+      </div>
+
+      <!-- Client Panel -->
+      <div id="audience-help-panel" class="audience-panel" role="tabpanel" aria-labelledby="audience-btn-help">
+        <div class="audience-card">
+          <div class="audience-card__icon" aria-hidden="true">🔍</div>
+          <h3>Transparent Directory</h3>
+          <p>Search electricians, plumbers, carpenters, and more by trade and town. Filter for verified profiles or available today.</p>
+        </div>
+        <div class="audience-card">
+          <div class="audience-card__icon" aria-hidden="true">🛡️</div>
+          <h3>ID Verified Badge</h3>
+          <p>Spot workers whose identity has been confirmed via official identity documents for extra peace of mind.</p>
+        </div>
+        <div class="audience-card">
+          <div class="audience-card__icon" aria-hidden="true">📞</div>
+          <h3>Direct Contact</h3>
+          <p>No intermediaries or booking fees. Call or message workers directly on WhatsApp to agree on scope and terms.</p>
+        </div>
+      </div>
+
+      <!-- Worker Panel -->
+      <div id="audience-services-panel" class="audience-panel" role="tabpanel" aria-labelledby="audience-btn-services" hidden>
+        <div class="audience-card">
+          <div class="audience-card__icon" aria-hidden="true">📍</div>
+          <h3>Reach Local Clients</h3>
+          <p>Get listed in your neighborhood directory so nearby households and businesses can find and contact you easily.</p>
+        </div>
+        <div class="audience-card">
+          <div class="audience-card__icon" aria-hidden="true">⭐</div>
+          <h3>Optional Verification</h3>
+          <p>Boost client trust and get featured higher in search results with an optional identity verification badge.</p>
+        </div>
+        <div class="audience-card">
+          <div class="audience-card__icon" aria-hidden="true">💰</div>
+          <h3>100% Direct Pay</h3>
+          <p>Clients pay you directly upon completing the work. TrustWera charges zero commissions and zero hidden cuts.</p>
+        </div>
       </div>
     </section>
 
-    <!-- ============ SEARCH FILTERS ============ -->
-    <section class="search-filters" aria-labelledby="search-heading">
-      <div class="search-filters__content">
-        <h2 id="search-heading" class="search-filters__title">What do you need help with today?</h2>
-        <form class="search-filters__form" id="landing-search-form" role="search" aria-label="Search for workers">
-          <div class="search-filters__group">
-            <label for="service-needed" class="visually-hidden">Service Needed</label>
-            <select id="service-needed" class="search-filters__select" aria-label="Select service type">
-              <option value="">Choose a service</option>
-              <option value="electrician">Electrician</option>
-              <option value="plumber">Plumber</option>
-              <option value="cleaner">Cleaner</option>
-              <option value="carpenter">Carpenter</option>
-              <option value="painter">Painter</option>
-              <option value="gardener">Gardener</option>
-              <option value="mechanic">Mechanic</option>
-              <option value="security">Security Guard</option>
-            </select>
-          </div>
-          
-          <div class="search-filters__group">
-            <label for="location" class="visually-hidden">Location</label>
-            <select id="location" class="search-filters__select" aria-label="Select location">
-              <option value="">Choose a location</option>
-              <option value="Kisumu">Kisumu</option>
-              <option value="Nairobi">Nairobi</option>
-              <option value="Mombasa">Mombasa</option>
-              <option value="Nakuru">Nakuru</option>
-            </select>
-          </div>
-          
-          <div class="search-filters__group">
-            <label for="availability" class="visually-hidden">Availability</label>
-            <select id="availability" class="search-filters__select" aria-label="Select availability">
-              <option value="">Any time</option>
-              <option value="true">Available now</option>
-            </select>
-          </div>
-          
-          <button type="submit" class="btn btn--primary btn--large search-filters__submit">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right: 6px;">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            Find Workers
-          </button>
-        </form>
+    <!-- ============ LIVE STATS STRIP ============ -->
+    <section class="stats-strip reveal-on-scroll" aria-label="Live Platform Statistics">
+      <div class="stats-grid">
+        <div class="stat-item">
+          <div class="stat-item__number" id="stat-workers">0</div>
+          <div class="stat-item__label">Workers Listed</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-item__number" id="stat-trades">0</div>
+          <div class="stat-item__label">Trades Covered</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-item__number" id="stat-verified">0</div>
+          <div class="stat-item__label">ID Verified Workers</div>
+        </div>
       </div>
     </section>
 
-    <!-- ============ SERVICE CATEGORIES ============ -->
-    <section class="categories" aria-labelledby="categories-heading">
-      <div class="section-heading">
-        <h2 id="categories-heading">Browse by Trade</h2>
-        <p>Skilled and casual workers, ready to help nearby.</p>
+    <!-- ============ INTERACTIVE TRADE EXPLORER ============ -->
+    <section class="trade-explorer reveal-on-scroll" aria-labelledby="explorer-heading">
+      <div style="text-align: center; margin-bottom: 1.5rem;">
+        <h2 id="explorer-heading" style="font-size: 2rem; color: #0f172a; margin-bottom: 0.5rem;">Explore Popular Trades</h2>
+        <p style="color: #64748b; font-size: 1.05rem; max-width: 540px; margin: 0 auto;">Select a trade to preview services and browse available professionals.</p>
       </div>
 
-      <ul class="category-grid" role="list">
-        <li class="category-card" role="listitem">
-          <span class="category-card__icon" aria-hidden="true">
-            <svg class="category-card__icon-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-            </svg>
-          </span>
-          <h3>Electricians</h3>
-          <p class="category-card__count" id="count-electrician"></p>
-          <a href="/workers?trade=electrician" class="category-card__link">Quick Browse →</a>
-        </li>
-        <li class="category-card" role="listitem">
-          <span class="category-card__icon" aria-hidden="true">
-            <svg class="category-card__icon-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
-            </svg>
-          </span>
-          <h3>Plumbers</h3>
-          <p class="category-card__count" id="count-plumber"></p>
-          <a href="/workers?trade=plumber" class="category-card__link">Quick Browse →</a>
-        </li>
-        <li class="category-card" role="listitem">
-          <span class="category-card__icon" aria-hidden="true">
-            <svg class="category-card__icon-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="m15 12-8.5 8.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0a2.12 2.12 0 0 1 0-3L12 9"></path>
-              <path d="M17.64 15 22 10.64"></path>
-              <path d="m20.91 3.26-6.36 6.36a2.5 2.5 0 0 1-3.54-3.54l6.36-6.36a1 1 0 0 1 1.42 0l2.12 2.12a1 1 0 0 1 0 1.42z"></path>
-            </svg>
-          </span>
-          <h3>Carpenters</h3>
-          <p class="category-card__count" id="count-carpenter"></p>
-          <a href="/workers?trade=carpenter" class="category-card__link">Quick Browse →</a>
-        </li>
-        <li class="category-card" role="listitem">
-          <span class="category-card__icon" aria-hidden="true">
-            <svg class="category-card__icon-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="4" y="3" width="16" height="6" rx="2"></rect>
-              <path d="M12 9v4a2 2 0 0 1-2 2H8a2 2 0 0 0-2 2v4"></path>
-              <circle cx="6" cy="21" r="1"></circle>
-            </svg>
-          </span>
-          <h3>Painters</h3>
-          <p class="category-card__count" id="count-painter"></p>
-          <a href="/workers?trade=painter" class="category-card__link">Quick Browse →</a>
-        </li>
-        <li class="category-card" role="listitem">
-          <span class="category-card__icon" aria-hidden="true">
-            <svg class="category-card__icon-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3z"></path>
-              <path d="M5 3v4"></path>
-              <path d="M19 17v4"></path>
-              <path d="M3 5h4"></path>
-              <path d="M17 19h4"></path>
-            </svg>
-          </span>
-          <h3>Cleaners</h3>
-          <p class="category-card__count" id="count-cleaner"></p>
-          <a href="/workers?trade=cleaner" class="category-card__link">Quick Browse →</a>
-        </li>
-        <li class="category-card" role="listitem">
-          <span class="category-card__icon" aria-hidden="true">
-            <svg class="category-card__icon-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M7 20h10"></path>
-              <path d="M10 20c5.5-2.5.8-6.4 3-13"></path>
-              <path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4.1 5.5.8z"></path>
-              <path d="M14.1 6a7 7 0 0 1 4 3.9c-2.3.8-4.2.5-5.6-.4"></path>
-            </svg>
-          </span>
-          <h3>Gardeners</h3>
-          <p class="category-card__count" id="count-gardener"></p>
-          <a href="/workers?trade=gardener" class="category-card__link">Quick Browse →</a>
-        </li>
-        <li class="category-card" role="listitem">
-          <span class="category-card__icon" aria-hidden="true">
-            <svg class="category-card__icon-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10l-3-4H7L4 10s-2.7.6-4.5 1.1C-.7 11.3 0 12.1 0 13v3c0 .6.4 1 1 1h2"></path>
-              <circle cx="7" cy="17" r="2"></circle>
-              <path d="M9 17h6"></path>
-              <circle cx="17" cy="17" r="2"></circle>
-            </svg>
-          </span>
-          <h3>Mechanics</h3>
-          <p class="category-card__count" id="count-mechanic"></p>
-          <a href="/workers?trade=mechanic" class="category-card__link">Quick Browse →</a>
-        </li>
-        <li class="category-card" role="listitem">
-          <span class="category-card__icon" aria-hidden="true">
-            <svg class="category-card__icon-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-              <path d="m9 12 2 2 4-4"></path>
-            </svg>
-          </span>
-          <h3>Security Guards</h3>
-          <p class="category-card__count" id="count-security"></p>
-          <a href="/workers?trade=security" class="category-card__link">Quick Browse →</a>
-        </li>
-      </ul>
-    </section>
-
-    <!-- ============ WHY TRUSTWERA ============ -->
-    <section class="why" aria-labelledby="why-heading">
-      <div class="section-heading">
-        <h2 id="why-heading">Why TrustWera</h2>
+      <div class="trade-pills" role="tablist" aria-label="Trades">
+        <button type="button" class="trade-pill trade-pill--active" data-trade="electrician" role="tab" aria-selected="true">
+          <span aria-hidden="true">⚡</span> Electrician
+        </button>
+        <button type="button" class="trade-pill" data-trade="plumber" role="tab" aria-selected="false">
+          <span aria-hidden="true">🔧</span> Plumber
+        </button>
+        <button type="button" class="trade-pill" data-trade="carpenter" role="tab" aria-selected="false">
+          <span aria-hidden="true">🪚</span> Carpenter
+        </button>
+        <button type="button" class="trade-pill" data-trade="painter" role="tab" aria-selected="false">
+          <span aria-hidden="true">🎨</span> Painter
+        </button>
+        <button type="button" class="trade-pill" data-trade="mechanic" role="tab" aria-selected="false">
+          <span aria-hidden="true">🚗</span> Mechanic
+        </button>
+        <button type="button" class="trade-pill" data-trade="cleaner" role="tab" aria-selected="false">
+          <span aria-hidden="true">✨</span> Cleaner
+        </button>
+        <button type="button" class="trade-pill" data-trade="gardener" role="tab" aria-selected="false">
+          <span aria-hidden="true">🌿</span> Gardener
+        </button>
+        <button type="button" class="trade-pill" data-trade="security" role="tab" aria-selected="false">
+          <span aria-hidden="true">🛡️</span> Security Guard
+        </button>
       </div>
 
-      <ul class="feature-grid" role="list">
-        <li class="feature-card" role="listitem">
-          <h3>ID Verified Profiles</h3>
-          <p>Verification is optional. Workers who complete identity verification earn an ID Verified badge and rank higher in search, while all workers remain listed.</p>
-        </li>
-        <li class="feature-card" role="listitem">
-          <h3>Trusted Community</h3>
-          <p>Built for neighborhoods, not strangers on the internet — workers and clients from the same area.</p>
-        </li>
-        <li class="feature-card" role="listitem">
-          <h3>Fast Hiring</h3>
-          <p>Search, compare and contact a worker directly in minutes, no back-and-forth required.</p>
-        </li>
-        <li class="feature-card" role="listitem">
-          <h3>Local Opportunities</h3>
-          <p>Workers get found by people nearby who actually need their skills, today.</p>
-        </li>
-      </ul>
+      <!-- Trade Preview Card -->
+      <div class="trade-preview-card" id="trade-preview-card" aria-live="polite">
+        <h3 id="trade-preview-title">⚡ Electricians</h3>
+        <p id="trade-preview-desc">Wiring installations, circuit repair, lighting, generator hookups, and electrical fault diagnostics.</p>
+        <div id="trade-preview-count" class="trade-preview-card__count" hidden></div>
+        <div>
+          <a href="workers/?trade=electrician" id="trade-preview-cta" class="btn btn--primary">Find Electricians &rarr;</a>
+        </div>
+      </div>
     </section>
 
-    <!-- ============ HOW IT WORKS ============ -->
-    <section class="how-it-works" aria-labelledby="how-heading">
+    <!-- ============ HOW IT WORKS (WITH 3D CANVASES) ============ -->
+    <section class="how-it-works reveal-on-scroll" aria-labelledby="how-heading">
       <div class="section-heading">
         <h2 id="how-heading">How It Works</h2>
+        <p>Three simple steps to hire trusted local help.</p>
       </div>
 
       <ol class="timeline" role="list">
@@ -272,15 +244,15 @@
             <span class="timeline__badge">1</span>
           </div>
           <h3>Search</h3>
-          <p>Tell us what you need and where you are.</p>
+          <p>Pick a trade and filter by your town or area to see nearby workers.</p>
         </li>
         <li class="timeline__step" role="listitem">
           <div class="timeline__marker" aria-hidden="true">
             <canvas class="timeline__canvas" aria-hidden="true"></canvas>
             <span class="timeline__badge">2</span>
           </div>
-          <h3>Choose</h3>
-          <p>Compare profiles, check verification badges, and pick who fits.</p>
+          <h3>Compare</h3>
+          <p>Check experience, bio, availability status, and ID verification badges.</p>
         </li>
         <li class="timeline__step" role="listitem">
           <div class="timeline__marker" aria-hidden="true">
@@ -288,46 +260,132 @@
             <span class="timeline__badge">3</span>
           </div>
           <h3>Contact</h3>
-          <p>Reach out directly and get the work started.</p>
+          <p>Sign in to view direct phone numbers and WhatsApp links. Negotiate directly.</p>
         </li>
       </ol>
     </section>
 
-    <!-- ============ FEATURED WORKERS PREVIEW ============ -->
-    <section class="featured-workers" aria-labelledby="featured-heading">
-      <div class="featured-workers__header">
-        <div class="section-heading section-heading--left">
-          <h2 id="featured-heading">Featured Workers</h2>
-          <p>Skilled neighbours available right now.</p>
+    <!-- ============ WHY GET VERIFIED ============ -->
+    <section class="why-verified-section reveal-on-scroll" aria-labelledby="verified-perks-heading">
+      <div style="text-align: center; margin-bottom: 2rem;">
+        <h2 id="verified-perks-heading" style="font-size: 2rem; color: #0f172a; margin-bottom: 0.5rem;">Why Get Verified?</h2>
+        <p style="color: #64748b; font-size: 1.05rem; max-width: 580px; margin: 0 auto;">
+          Verification is optional for all workers. Those who verify enjoy three major advantages on TrustWera:
+        </p>
+      </div>
+
+      <div class="perks-grid">
+        <div class="perk-card" tabindex="0" role="button" aria-label="Perk 1: ID Verified Badge. Click to flip.">
+          <div class="perk-card__inner">
+            <div class="perk-card__front">
+              <div class="perk-card__icon" aria-hidden="true">🛡️</div>
+              <h3>"ID Verified" Badge</h3>
+              <p style="color: #64748b; font-size: 0.95rem; margin: 0;">Show clients your identity was confirmed by a trusted KYC provider.</p>
+              <span class="perk-card__hint">Click / tap to learn more &rarr;</span>
+            </div>
+            <div class="perk-card__back">
+              <h3>Trust at First Sight</h3>
+              <p style="font-size: 0.95rem; line-height: 1.5; margin: 0;">The badge appears prominently on your profile and search cards, giving clients instant confidence to reach out.</p>
+            </div>
+          </div>
         </div>
-        <a href="/workers" class="featured-workers__see-all">See all workers →</a>
-      </div>
 
-      <ul class="worker-grid" id="featured-workers-grid" role="list"></ul>
+        <div class="perk-card" tabindex="0" role="button" aria-label="Perk 2: Higher Search Ranking. Click to flip.">
+          <div class="perk-card__inner">
+            <div class="perk-card__front">
+              <div class="perk-card__icon" aria-hidden="true">📈</div>
+              <h3>Higher Ranking</h3>
+              <p style="color: #64748b; font-size: 0.95rem; margin: 0;">Verified workers appear above unverified workers in search results.</p>
+              <span class="perk-card__hint">Click / tap to learn more &rarr;</span>
+            </div>
+            <div class="perk-card__back">
+              <h3>Maximum Visibility</h3>
+              <p style="font-size: 0.95rem; line-height: 1.5; margin: 0;">When clients search for your trade in your area, verified profiles are listed first, leading to more inquiries.</p>
+            </div>
+          </div>
+        </div>
 
-      <div class="panel text-center" id="featured-empty" hidden>
-        <h3>No workers listed yet</h3>
-        <p>Be the first trusted professional to offer your services in your community.</p>
-        <a href="/become-a-worker" class="btn btn--primary">Be the first to join</a>
-      </div>
-
-      <div class="panel text-center" id="featured-error" hidden>
-        <h3>Unable to load workers</h3>
-        <p>Couldn't load featured workers right now. Please try again.</p>
-        <button type="button" class="btn btn--primary" id="featured-retry-btn">Try again</button>
+        <div class="perk-card" tabindex="0" role="button" aria-label="Perk 3: Verified-Only Filter. Click to flip.">
+          <div class="perk-card__inner">
+            <div class="perk-card__front">
+              <div class="perk-card__icon" aria-hidden="true">🎯</div>
+              <h3>Verified-Only Filter</h3>
+              <p style="color: #64748b; font-size: 0.95rem; margin: 0;">Stay visible when clients specifically search for verified workers.</p>
+              <span class="perk-card__hint">Click / tap to learn more &rarr;</span>
+            </div>
+            <div class="perk-card__back">
+              <h3>Qualified Leads</h3>
+              <p style="font-size: 0.95rem; line-height: 1.5; margin: 0;">Many clients check "Verified only" when hiring for sensitive jobs. You won't miss out on these opportunities.</p>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- ============ CALL TO ACTION ============ -->
-    <section class="cta" aria-labelledby="cta-heading">
-      <h2 id="cta-heading">Ready to Find Trusted Local Workers?</h2>
+    <!-- ============ FAQ ACCORDION ============ -->
+    <section class="faq-section reveal-on-scroll" aria-labelledby="faq-heading">
+      <div style="text-align: center; margin-bottom: 2rem;">
+        <h2 id="faq-heading" style="font-size: 2rem; color: #0f172a; margin-bottom: 0.5rem;">Frequently Asked Questions</h2>
+        <p style="color: #64748b; font-size: 1.05rem;">Everything you need to know about how TrustWera works.</p>
+      </div>
+
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary class="faq-summary">Is TrustWera free to use?</summary>
+          <div class="faq-answer">
+            Yes! TrustWera is free for both clients and workers. We do not charge subscription fees, client connection fees, or job commissions.
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary class="faq-summary">Is identity verification mandatory for workers?</summary>
+          <div class="faq-answer">
+            No, verification is completely optional. Any skilled or casual worker can create an account and be hired immediately. Verified workers receive an "ID Verified" badge and appear higher in search.
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary class="faq-summary">How do I contact a worker?</summary>
+          <div class="faq-answer">
+            Create a free client account and sign in. On any worker profile, click "View Contact Details" to reveal their direct phone number and WhatsApp chat link.
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary class="faq-summary">How do payments work?</summary>
+          <div class="faq-answer">
+            You negotiate and pay the worker directly upon job completion. TrustWera does not process payments or take cuts from earnings.
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary class="faq-summary">What does the "ID Verified" badge mean?</summary>
+          <div class="faq-answer">
+            It confirms that a third-party KYC provider matched the worker's selfie against an official government ID document. It verifies real identity; it is not a warranty or guarantee of job workmanship.
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ============ FINAL CTA BAND ============ -->
+    <section class="cta reveal-on-scroll" aria-labelledby="final-cta-heading">
+      <h2 id="final-cta-heading">Ready to Connect with Local Workers?</h2>
+      <p style="color: rgba(255, 255, 255, 0.9); font-size: 1.15rem; max-width: 560px; margin: 0 auto 2rem auto;">
+        Join thousands of clients and skilled tradespeople building trusted local neighborhoods across Kenya.
+      </p>
       <div class="cta__actions">
-        <a href="/workers" class="btn btn--primary btn--large">Hire Someone</a>
-        <a href="/become-a-worker" class="btn btn--outline-light btn--large">Join as Worker</a>
+        <a href="workers/" class="btn btn--primary btn--large">Find a Worker</a>
+        <a href="become-a-worker/" class="btn btn--outline-light btn--large">Join as a Worker</a>
       </div>
     </section>
 
   </main>
+
+  <!-- ============ STICKY MOBILE CTA BAR ============ -->
+  <aside class="sticky-mobile-cta" aria-label="Quick Actions">
+    <a href="workers/" class="btn btn--primary">Find Workers</a>
+    <a href="become-a-worker/" class="btn btn--outline">Join as Worker</a>
+  </aside>
 
   <!-- ============ FOOTER ============ -->
   <footer class="site-footer" role="contentinfo" aria-label="Site footer">
@@ -339,10 +397,10 @@
     <nav class="site-footer__links" aria-label="Footer navigation">
       <h3>Quick Links</h3>
       <ul>
-        <li><a href="/">Home</a></li>
-        <li><a href="/workers">Find Workers</a></li>
-        <li><a href="/become-a-worker">Become a Worker</a></li>
-        <li><a href="/about">About</a></li>
+        <li><a href="./">Home</a></li>
+        <li><a href="workers/">Find Workers</a></li>
+        <li><a href="become-a-worker/">Become a Worker</a></li>
+        <li><a href="about/">About</a></li>
       </ul>
     </nav>
 
@@ -363,12 +421,11 @@
     <p class="site-footer__copyright">&copy; 2026 TrustWera. Built for local communities.</p>
   </footer>
 
-  <script src="/assets/js/config.js" defer></script>
-  <script src="/assets/js/auth-nav.js" defer></script>
-  <script src="/assets/js/api.js" defer></script>
-  <script src="/assets/js/worker-card.js" defer></script>
-  <script src="/assets/js/landing.js" defer></script>
-  <script src="/assets/js/script.js" defer></script>
-  <script src="/assets/js/how-it-works-3d.js" defer></script>
+  <script src="assets/js/config.js" defer></script>
+  <script src="assets/js/api.js" defer></script>
+  <script src="assets/js/auth-nav.js" defer></script>
+  <script src="assets/js/welcome.js" defer></script>
+  <script src="assets/js/how-it-works-3d.js" defer></script>
+  <script src="assets/js/script.js" defer></script>
 </body>
 </html>

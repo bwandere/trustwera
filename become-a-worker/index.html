@@ -11,14 +11,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,400&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/style.css">
 </head>
 <body>
 
   <!-- ============ NAVIGATION ============ -->
   <header class="site-header">
     <nav class="navbar" aria-label="Main navigation">
-      <a href="/" class="navbar__logo">
+      <a href="../" class="navbar__logo">
         <svg class="navbar__logo-icon" width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
           <circle cx="14" cy="14" r="14" fill="#1E3A8A"/>
           <path d="M8 14.5L12 18.5L20 10.5" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -34,30 +34,116 @@
 
       <div class="navbar__menu" id="navbar-menu">
         <ul class="navbar__links">
-          <li><a href="/">Home</a></li>
-          <li><a href="/workers">Find Workers</a></li>
-          <li><a href="/become-a-worker" aria-current="page">Become a Worker</a></li>
-          <li><a href="/about">About</a></li>
+          <li><a href="../">Home</a></li>
+          <li><a href="../workers/">Find Workers</a></li>
+          <li><a href="./" aria-current="page">Become a Worker</a></li>
+          <li><a href="../about/">About</a></li>
         </ul>
 
         <div class="navbar__actions" data-auth-actions>
-          <a href="/login" class="btn btn--ghost">Login</a>
-          <a href="/register" class="btn btn--outline">Register</a>
-          <a href="/workers" class="btn btn--primary">Hire a Worker</a>
+          <a href="../login/" class="btn btn--ghost">Login</a>
+          <a href="../register/" class="btn btn--outline">Register</a>
+          <a href="../workers/" class="btn btn--primary">Hire a Worker</a>
         </div>
       </div>
     </nav>
   </header>
 
   <!-- ============ MAIN CONTENT ============ -->
-  <main id="main-content">
-    <div class="workers-container">
-      <div class="workers-state-block">
-        <div class="workers-state-icon" aria-hidden="true">🛠️</div>
-        <h2>Worker Registration Coming Soon</h2>
-        <p>We're building an easy, mobile-friendly way for skilled and casual workers to create verified profiles and find local clients. Registration will open soon!</p>
-        <a href="/workers" class="btn btn--primary">Browse Workers Directory</a>
+  <main id="main-content" class="auth-page-main">
+    <div class="auth-container" style="max-width: 580px; margin: 3rem auto; padding: 2rem; background: #fff; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1);">
+      <h1 style="font-size: 1.75rem; margin-bottom: 0.5rem; text-align: center;">Join TrustWera as a Worker</h1>
+      <p style="color: #64748b; text-align: center; margin-bottom: 1rem;">List your trade skills and reach local clients directly</p>
+
+      <div class="info-banner" style="background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1.5rem; font-size: 0.9rem;">
+        <strong>Good to know:</strong> Verification is optional. Verified workers get a badge and appear higher in search. You can start offering services right away!
       </div>
+
+      <div id="bw-form-alert" role="alert" class="form-alert" style="padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1.5rem; font-size: 0.9rem;" hidden></div>
+
+      <div id="bw-success-card" class="success-card" style="text-align: center; padding: 2rem 1rem;" hidden>
+        <div style="font-size: 3rem; margin-bottom: 1rem;" aria-hidden="true">🎉</div>
+        <h2 style="font-size: 1.5rem; margin-bottom: 0.75rem;">Your Worker Profile is Live!</h2>
+        <p style="color: #475569; margin-bottom: 1.5rem;">Clients can now discover your skills in the TrustWera directory. You can start getting contacted immediately.</p>
+        <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+          <a href="../account/" class="btn btn--primary">Get Verified (Optional)</a>
+          <a href="../workers/" class="btn btn--outline">Browse Directory</a>
+        </div>
+      </div>
+
+      <form id="become-worker-form" novalidate>
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+          <label for="bw-name" style="display: block; font-weight: 500; margin-bottom: 0.5rem;">Full Name</label>
+          <input type="text" id="bw-name" name="full_name" class="form-control" style="width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 1rem;" placeholder="e.g. John Omondi" required autocomplete="name" aria-describedby="bw-name-error">
+          <p id="bw-name-error" class="field-error" style="color: #dc2626; font-size: 0.85rem; margin-top: 0.25rem;" hidden></p>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+          <div class="form-group">
+            <label for="bw-phone" style="display: block; font-weight: 500; margin-bottom: 0.5rem;">Phone Number</label>
+            <input type="tel" id="bw-phone" name="phone" class="form-control" style="width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 1rem;" placeholder="0712 345 678" required autocomplete="tel" aria-describedby="bw-phone-error">
+            <p id="bw-phone-error" class="field-error" style="color: #dc2626; font-size: 0.85rem; margin-top: 0.25rem;" hidden></p>
+          </div>
+          <div class="form-group">
+            <label for="bw-email" style="display: block; font-weight: 500; margin-bottom: 0.5rem;">Email Address</label>
+            <input type="email" id="bw-email" name="email" class="form-control" style="width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 1rem;" placeholder="john@example.com" required autocomplete="email" aria-describedby="bw-email-error">
+            <p id="bw-email-error" class="field-error" style="color: #dc2626; font-size: 0.85rem; margin-top: 0.25rem;" hidden></p>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+          <label for="bw-password" style="display: block; font-weight: 500; margin-bottom: 0.5rem;">Password (min. 8 characters)</label>
+          <input type="password" id="bw-password" name="password" class="form-control" style="width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 1rem;" required autocomplete="new-password" aria-describedby="bw-password-error">
+          <p id="bw-password-error" class="field-error" style="color: #dc2626; font-size: 0.85rem; margin-top: 0.25rem;" hidden></p>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+          <div class="form-group">
+            <label for="bw-location" style="display: block; font-weight: 500; margin-bottom: 0.5rem;">Location / Town Area</label>
+            <input type="text" id="bw-location" name="location_area" list="kenya-cities" class="form-control" style="width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 1rem;" placeholder="e.g. Kisumu, Nairobi" required aria-describedby="bw-location-error">
+            <datalist id="kenya-cities">
+              <option value="Kisumu"></option>
+              <option value="Nairobi"></option>
+              <option value="Mombasa"></option>
+              <option value="Nakuru"></option>
+              <option value="Eldoret"></option>
+            </datalist>
+            <p id="bw-location-error" class="field-error" style="color: #dc2626; font-size: 0.85rem; margin-top: 0.25rem;" hidden></p>
+          </div>
+          <div class="form-group">
+            <label for="bw-years" style="display: block; font-weight: 500; margin-bottom: 0.5rem;">Years of Experience</label>
+            <input type="number" id="bw-years" name="years_experience" class="form-control" min="0" max="60" style="width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 1rem;" placeholder="e.g. 5" aria-describedby="bw-years-error">
+            <p id="bw-years-error" class="field-error" style="color: #dc2626; font-size: 0.85rem; margin-top: 0.25rem;" hidden></p>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+          <label for="bw-skills" style="display: block; font-weight: 500; margin-bottom: 0.5rem;">Select Your Skills / Trades (Hold Ctrl/Cmd to select multiple)</label>
+          <select id="bw-skills" name="skill_ids" multiple class="form-control" style="width: 100%; padding: 0.5rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; min-height: 110px;" required aria-describedby="bw-skills-error">
+            <option value="1">Electrician (skilled)</option>
+            <option value="2">Plumber (skilled)</option>
+            <option value="3">Carpenter (skilled)</option>
+            <option value="4">Painter (skilled)</option>
+            <option value="5">Mechanic (skilled)</option>
+            <option value="6">Cleaner (casual)</option>
+            <option value="7">Gardener (casual)</option>
+            <option value="8">Security Guard (casual)</option>
+          </select>
+          <p id="bw-skills-error" class="field-error" style="color: #dc2626; font-size: 0.85rem; margin-top: 0.25rem;" hidden></p>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1.5rem;">
+          <label for="bw-bio" style="display: block; font-weight: 500; margin-bottom: 0.5rem;">Bio / Description (optional, max 1000 characters)</label>
+          <textarea id="bw-bio" name="bio" rows="3" class="form-control" style="width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem;" placeholder="Briefly describe your experience, tools, and the kind of jobs you take." maxlength="1000" aria-describedby="bw-bio-error"></textarea>
+          <p id="bw-bio-error" class="field-error" style="color: #dc2626; font-size: 0.85rem; margin-top: 0.25rem;" hidden></p>
+        </div>
+
+        <button type="submit" class="btn btn--primary" style="width: 100%; padding: 0.75rem; font-size: 1rem; margin-bottom: 1.5rem;">Complete Worker Registration</button>
+
+        <p style="text-align: center; font-size: 0.95rem; color: #64748b;">
+          Looking to hire workers instead? <a href="../register/" style="color: var(--color-primary, #1e3a8a); font-weight: 500;">Register as a client</a>
+        </p>
+      </form>
     </div>
   </main>
 
@@ -71,10 +157,10 @@
     <nav class="site-footer__links" aria-label="Footer navigation">
       <h3>Quick Links</h3>
       <ul>
-        <li><a href="/">Home</a></li>
-        <li><a href="/workers">Find Workers</a></li>
-        <li><a href="/become-a-worker">Become a Worker</a></li>
-        <li><a href="/about">About</a></li>
+        <li><a href="../">Home</a></li>
+        <li><a href="../workers/">Find Workers</a></li>
+        <li><a href="./">Become a Worker</a></li>
+        <li><a href="../about/">About</a></li>
       </ul>
     </nav>
 
@@ -95,6 +181,9 @@
     <p class="site-footer__copyright">&copy; 2026 TrustWera. Built for local communities.</p>
   </footer>
 
-  <script src="/assets/js/script.js" defer></script>
+  <script src="../assets/js/config.js" defer></script>
+  <script src="../assets/js/auth-nav.js" defer></script>
+  <script src="../assets/js/become-worker.js" defer></script>
+  <script src="../assets/js/script.js" defer></script>
 </body>
 </html>

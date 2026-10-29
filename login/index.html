@@ -11,14 +11,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,400&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/style.css">
 </head>
 <body>
 
   <!-- ============ NAVIGATION ============ -->
   <header class="site-header">
     <nav class="navbar" aria-label="Main navigation">
-      <a href="/" class="navbar__logo">
+      <a href="../" class="navbar__logo">
         <svg class="navbar__logo-icon" width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
           <circle cx="14" cy="14" r="14" fill="#1E3A8A"/>
           <path d="M8 14.5L12 18.5L20 10.5" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -34,30 +34,48 @@
 
       <div class="navbar__menu" id="navbar-menu">
         <ul class="navbar__links">
-          <li><a href="/">Home</a></li>
-          <li><a href="/workers">Find Workers</a></li>
-          <li><a href="/become-a-worker">Become a Worker</a></li>
-          <li><a href="/about">About</a></li>
+          <li><a href="../">Home</a></li>
+          <li><a href="../workers/">Find Workers</a></li>
+          <li><a href="../become-a-worker/">Become a Worker</a></li>
+          <li><a href="../about/">About</a></li>
         </ul>
 
         <div class="navbar__actions" data-auth-actions>
-          <a href="/login" class="btn btn--ghost" aria-current="page">Login</a>
-          <a href="/register" class="btn btn--outline">Register</a>
-          <a href="/workers" class="btn btn--primary">Hire a Worker</a>
+          <a href="./" class="btn btn--ghost" aria-current="page">Login</a>
+          <a href="../register/" class="btn btn--outline">Register</a>
+          <a href="../workers/" class="btn btn--primary">Hire a Worker</a>
         </div>
       </div>
     </nav>
   </header>
 
   <!-- ============ MAIN CONTENT ============ -->
-  <main id="main-content">
-    <div class="workers-container">
-      <div class="workers-state-block">
-        <div class="workers-state-icon" aria-hidden="true">🔒</div>
-        <h2>Account Login Coming Soon</h2>
-        <p>User accounts and login are currently under active development for Milestone 4. In the meantime, you can search, filter, and contact workers directly without needing an account.</p>
-        <a href="/workers" class="btn btn--primary">Browse Worker Directory</a>
-      </div>
+  <main id="main-content" class="auth-page-main">
+    <div class="auth-container" style="max-width: 440px; margin: 3rem auto; padding: 2rem; background: #fff; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1);">
+      <h1 style="font-size: 1.75rem; margin-bottom: 0.5rem; text-align: center;">Welcome back</h1>
+      <p style="color: #64748b; text-align: center; margin-bottom: 2rem;">Sign in to your TrustWera account</p>
+
+      <div id="login-form-error" role="alert" class="form-alert form-alert--error" style="background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1.5rem; font-size: 0.9rem;" hidden></div>
+
+      <form id="login-form" novalidate>
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+          <label for="login-email" style="display: block; font-weight: 500; margin-bottom: 0.5rem;">Email address</label>
+          <input type="email" id="login-email" name="email" class="form-control" style="width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 1rem;" required autocomplete="email" aria-describedby="login-email-error">
+          <p id="login-email-error" class="field-error" style="color: #dc2626; font-size: 0.85rem; margin-top: 0.25rem;" hidden></p>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1.5rem;">
+          <label for="login-password" style="display: block; font-weight: 500; margin-bottom: 0.5rem;">Password</label>
+          <input type="password" id="login-password" name="password" class="form-control" style="width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 1rem;" required autocomplete="current-password" aria-describedby="login-password-error">
+          <p id="login-password-error" class="field-error" style="color: #dc2626; font-size: 0.85rem; margin-top: 0.25rem;" hidden></p>
+        </div>
+
+        <button type="submit" class="btn btn--primary" style="width: 100%; padding: 0.75rem; font-size: 1rem; margin-bottom: 1.5rem;">Sign In</button>
+
+        <p style="text-align: center; font-size: 0.95rem; color: #64748b;">
+          Don't have an account? <a href="../register/" style="color: var(--color-primary, #1e3a8a); font-weight: 500;">Register here</a>
+        </p>
+      </form>
     </div>
   </main>
 
@@ -71,10 +89,10 @@
     <nav class="site-footer__links" aria-label="Footer navigation">
       <h3>Quick Links</h3>
       <ul>
-        <li><a href="/">Home</a></li>
-        <li><a href="/workers">Find Workers</a></li>
-        <li><a href="/become-a-worker">Become a Worker</a></li>
-        <li><a href="/about">About</a></li>
+        <li><a href="../">Home</a></li>
+        <li><a href="../workers/">Find Workers</a></li>
+        <li><a href="../become-a-worker/">Become a Worker</a></li>
+        <li><a href="../about/">About</a></li>
       </ul>
     </nav>
 
@@ -95,6 +113,9 @@
     <p class="site-footer__copyright">&copy; 2026 TrustWera. Built for local communities.</p>
   </footer>
 
-  <script src="/assets/js/script.js" defer></script>
+  <script src="../assets/js/config.js" defer></script>
+  <script src="../assets/js/auth-nav.js" defer></script>
+  <script src="../assets/js/login.js" defer></script>
+  <script src="../assets/js/script.js" defer></script>
 </body>
 </html>

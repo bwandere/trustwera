@@ -57,7 +57,7 @@
 
     authPromise = fetch('/api/auth/me', {
       method: 'GET',
-      headers: { credentials: 'same-origin' }
+      credentials: 'same-origin'
     })
       .then(res => {
         if (!res.ok) {
@@ -84,7 +84,7 @@
   function logout() {
     return fetch('/api/auth/logout', {
       method: 'POST',
-      headers: { credentials: 'same-origin' }
+      credentials: 'same-origin'
     }).finally(() => {
       currentUser = null;
       authChecked = true;

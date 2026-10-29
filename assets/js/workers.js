@@ -9,6 +9,7 @@
   const tradeSelect = document.getElementById('filter-trade');
   const locationInput = document.getElementById('filter-location');
   const availableCheckbox = document.getElementById('filter-available');
+  const verifiedCheckbox = document.getElementById('filter-verified');
   const submitBtn = form ? form.querySelector('button[type="submit"]') : null;
   const activeFiltersContainer = document.getElementById('active-filters');
   const resultsSummary = document.getElementById('results-summary');
@@ -65,22 +66,26 @@
     const trade = urlParams.get('trade') || '';
     const location = urlParams.get('location') || '';
     const available = urlParams.get('available') === 'true';
+    const verified = urlParams.get('verified') === 'true';
 
     if (tradeSelect) tradeSelect.value = trade;
     if (locationInput) locationInput.value = location;
     if (availableCheckbox) availableCheckbox.checked = available;
+    if (verifiedCheckbox) verifiedCheckbox.checked = verified;
   }
 
   /**
    * Build fetch query parameters from current form filter inputs.
    * Only include trade/location if non-empty.
    * Only include available=true if checkbox is checked (never send available=false).
+   * Only include verified=true if checkbox is checked (never send verified=false).
    */
   function buildQueryParams() {
     const params = new URLSearchParams();
     const trade = tradeSelect ? tradeSelect.value.trim() : '';
     const location = locationInput ? locationInput.value.trim() : '';
     const isAvailableChecked = availableCheckbox ? availableCheckbox.checked : false;
+    const isVerifiedChecked = verifiedCheckbox ? verifiedCheckbox.checked : false;
 
     if (trade) {
       params.set('trade', trade);
@@ -90,6 +95,9 @@
     }
     if (isAvailableChecked) {
       params.set('available', 'true');
+    }
+    if (isVerifiedChecked) {
+      params.set('verified', 'true');
     }
 
     return params;
@@ -105,6 +113,7 @@
     const trade = tradeSelect ? tradeSelect.value.trim() : '';
     const location = locationInput ? locationInput.value.trim() : '';
     const available = availableCheckbox ? availableCheckbox.checked : false;
+    const verified = verifiedCheckbox ? verifiedCheckbox.checked : false;
 
     const chips = [];
 
@@ -131,6 +140,15 @@
         label: 'Available now',
         clear: () => {
           if (availableCheckbox) availableCheckbox.checked = false;
+        }
+      });
+    }
+
+    if (verified) {
+      chips.push({
+        label: 'Verified only',
+        clear: () => {
+          if (verifiedCheckbox) verifiedCheckbox.checked = false;
         }
       });
     }
@@ -376,6 +394,7 @@
       if (tradeSelect) tradeSelect.value = '';
       if (locationInput) locationInput.value = '';
       if (availableCheckbox) availableCheckbox.checked = false;
+      if (verifiedCheckbox) verifiedCheckbox.checked = false;
 
       const newURL = window.location.pathname;
       window.history.pushState(null, '', newURL);

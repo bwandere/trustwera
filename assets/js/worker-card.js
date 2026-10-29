@@ -92,7 +92,7 @@
 
     // Verified badge (only when is_verified is true)
     const verifiedBadgeHTML = worker.is_verified
-      ? `<span class="badge badge--verified" title="Checked by the TrustWera team"><svg class="badge__icon" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M10 3L4.5 8.5L2 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Verified</span>`
+      ? `<span class="badge badge--verified" title="Identity checked by an identity verification service"><svg class="badge__icon" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M10 3L4.5 8.5L2 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>ID Verified</span>`
       : '';
 
     // Experience
@@ -129,6 +129,8 @@
     }
 
     const workerID = encodeURIComponent(worker.id || '');
+    const isInsideWorkers = window.location.pathname.includes('/workers');
+    const profileHref = isInsideWorkers ? `profile.html?id=${workerID}` : `workers/profile.html?id=${workerID}`;
 
     card.innerHTML = `
       <div class="worker-card__top">
@@ -162,7 +164,7 @@
       ${bioHTML}
 
       <div class="worker-card__action">
-        <a href="/workers/${workerID}" class="btn btn--outline btn--small worker-card__view-btn" aria-label="View ${escapeHTML(name)}'s profile">View Profile</a>
+        <a href="${profileHref}" class="btn btn--outline btn--small worker-card__view-btn" aria-label="View ${escapeHTML(name)}'s profile">View Profile</a>
       </div>
     `;
 

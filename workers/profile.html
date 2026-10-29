@@ -4,21 +4,21 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Worker Profile — TrustWera</title>
-  <meta name="description" content="View worker details and qualifications on TrustWera.">
+  <meta name="description" content="View worker details, trades, qualifications, and direct contact options on TrustWera.">
 
   <!-- Google Fonts: Fraunces (display) + Work Sans (body) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,400&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/style.css">
 </head>
 <body>
 
   <!-- ============ NAVIGATION ============ -->
   <header class="site-header">
     <nav class="navbar" aria-label="Main navigation">
-      <a href="/" class="navbar__logo">
+      <a href="../" class="navbar__logo">
         <svg class="navbar__logo-icon" width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
           <circle cx="14" cy="14" r="14" fill="#1E3A8A"/>
           <path d="M8 14.5L12 18.5L20 10.5" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -34,29 +34,76 @@
 
       <div class="navbar__menu" id="navbar-menu">
         <ul class="navbar__links">
-          <li><a href="/">Home</a></li>
-          <li><a href="/workers">Find Workers</a></li>
-          <li><a href="/become-a-worker">Become a Worker</a></li>
-          <li><a href="/about">About</a></li>
+          <li><a href="../">Home</a></li>
+          <li><a href="./">Find Workers</a></li>
+          <li><a href="../become-a-worker/">Become a Worker</a></li>
+          <li><a href="../about/">About</a></li>
         </ul>
 
         <div class="navbar__actions" data-auth-actions>
-          <a href="/login" class="btn btn--ghost">Login</a>
-          <a href="/register" class="btn btn--outline">Register</a>
-          <a href="/workers" class="btn btn--primary">Hire a Worker</a>
+          <a href="../login/" class="btn btn--ghost">Login</a>
+          <a href="../register/" class="btn btn--outline">Register</a>
+          <a href="./" class="btn btn--primary">Hire a Worker</a>
         </div>
       </div>
     </nav>
   </header>
 
   <!-- ============ MAIN CONTENT ============ -->
-  <main id="main-content">
-    <div class="workers-container">
-      <div class="workers-state-block">
-        <div class="workers-state-icon" aria-hidden="true">👤</div>
-        <h2>Worker Profiles Coming Soon</h2>
-        <p>Dedicated full-page worker profiles with credentials, reviews, and portfolio details are coming soon. In the meantime, you can search and filter workers directly in our directory.</p>
-        <a href="/workers" class="btn btn--primary">Back to Find Workers</a>
+  <main id="main-content" style="max-width: 760px; margin: 2.5rem auto; padding: 0 1rem;">
+    <div style="margin-bottom: 1.5rem;">
+      <a href="./" style="display: inline-flex; align-items: center; gap: 0.25rem; color: #64748b; text-decoration: none; font-size: 0.95rem;">
+        &larr; Back to all workers
+      </a>
+    </div>
+
+    <!-- Loading State -->
+    <div id="profile-loading" class="workers-state-block" style="text-align: center; padding: 3rem 1rem;">
+      <p style="color: #64748b;">Loading worker profile…</p>
+    </div>
+
+    <!-- Error State -->
+    <div id="profile-error" class="workers-state-block workers-state-block--error" style="text-align: center; padding: 3rem 1rem;" hidden>
+      <div class="workers-state-icon" aria-hidden="true" style="font-size: 2.5rem; margin-bottom: 1rem;">⚠️</div>
+      <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem;">Worker Not Found</h2>
+      <p style="color: #64748b; margin-bottom: 1.5rem;">The requested worker profile could not be found or has been removed.</p>
+      <a href="./" class="btn btn--primary">Browse Worker Directory</a>
+    </div>
+
+    <!-- Profile Content -->
+    <div id="profile-content" class="worker-profile-card" style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 2rem; box-shadow: 0 2px 4px rgba(0,0,0,0.05);" hidden>
+      <div style="display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap; margin-bottom: 1.5rem;">
+        <div id="profile-avatar"></div>
+        <div>
+          <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.25rem;">
+            <h1 id="profile-name" style="font-size: 1.75rem; margin: 0;"></h1>
+            <span id="profile-verified-badge"></span>
+          </div>
+          <p style="color: #64748b; margin: 0 0 0.5rem 0; font-size: 1rem;">
+            📍 <span id="profile-location"></span> &bull; ⏱️ <span id="profile-experience"></span>
+          </p>
+          <p style="margin: 0; font-size: 0.9rem; font-weight: 500;">
+            Status: <span id="profile-availability"></span>
+          </p>
+        </div>
+      </div>
+
+      <div style="margin-bottom: 1.5rem;">
+        <h2 style="font-size: 1.15rem; margin-bottom: 0.5rem;">Trades & Specialties</h2>
+        <div id="profile-skills" style="display: flex; gap: 0.5rem; flex-wrap: wrap;"></div>
+      </div>
+
+      <div style="margin-bottom: 2rem;">
+        <h2 style="font-size: 1.15rem; margin-bottom: 0.5rem;">About this Worker</h2>
+        <p id="profile-bio" style="color: #334155; line-height: 1.6; white-space: pre-line;"></p>
+      </div>
+
+      <div style="border-top: 1px solid #f1f5f9; padding-top: 1.5rem;">
+        <h2 style="font-size: 1.15rem; margin-bottom: 0.5rem;">Get in Touch</h2>
+        <p style="color: #64748b; font-size: 0.95rem; margin-bottom: 1rem;">Contact workers directly to discuss your job and negotiate terms.</p>
+
+        <button type="button" class="btn btn--primary" id="reveal-contact-btn">View Contact Details</button>
+        <div id="contact-details-section"></div>
       </div>
     </div>
   </main>
@@ -71,10 +118,10 @@
     <nav class="site-footer__links" aria-label="Footer navigation">
       <h3>Quick Links</h3>
       <ul>
-        <li><a href="/">Home</a></li>
-        <li><a href="/workers">Find Workers</a></li>
-        <li><a href="/become-a-worker">Become a Worker</a></li>
-        <li><a href="/about">About</a></li>
+        <li><a href="../">Home</a></li>
+        <li><a href="./">Find Workers</a></li>
+        <li><a href="../become-a-worker/">Become a Worker</a></li>
+        <li><a href="../about/">About</a></li>
       </ul>
     </nav>
 
@@ -95,6 +142,9 @@
     <p class="site-footer__copyright">&copy; 2026 TrustWera. Built for local communities.</p>
   </footer>
 
-  <script src="/assets/js/script.js" defer></script>
+  <script src="../assets/js/config.js" defer></script>
+  <script src="../assets/js/auth-nav.js" defer></script>
+  <script src="../assets/js/profile.js" defer></script>
+  <script src="../assets/js/script.js" defer></script>
 </body>
 </html>

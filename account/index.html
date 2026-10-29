@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Account Dashboard — TrustWera</title>
+  <meta name="description" content="Manage your TrustWera profile and account settings.">
+
+  <!-- Google Fonts: Fraunces (display) + Work Sans (body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,400&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <style>
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 26px;
+      background-color: #cbd5e1;
+      border-radius: 13px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: background-color 0.2s ease;
+      vertical-align: middle;
+    }
+    .switch:focus-visible {
+      outline: 2px solid var(--color-primary, #1e3a8a);
+      outline-offset: 2px;
+    }
+    .switch__thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      background-color: white;
+      border-radius: 50%;
+      transition: transform 0.2s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .switch--active {
+      background-color: #16a34a;
+    }
+    .switch--active .switch__thumb {
+      transform: translateX(22px);
+    }
+    .account-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============ NAVIGATION ============ -->
+  <header class="site-header">
+    <nav class="navbar" aria-label="Main navigation">
+      <a href="../" class="navbar__logo">
+        <svg class="navbar__logo-icon" width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <circle cx="14" cy="14" r="14" fill="#1E3A8A"/>
+          <path d="M8 14.5L12 18.5L20 10.5" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>TrustWera</span>
+      </a>
+
+      <button class="navbar__toggle" aria-expanded="false" aria-controls="navbar-menu" aria-label="Open menu">
+        <span class="navbar__toggle-bar" aria-hidden="true"></span>
+        <span class="navbar__toggle-bar" aria-hidden="true"></span>
+        <span class="navbar__toggle-bar" aria-hidden="true"></span>
+      </button>
+
+      <div class="navbar__menu" id="navbar-menu">
+        <ul class="navbar__links">
+          <li><a href="../">Home</a></li>
+          <li><a href="../workers/">Find Workers</a></li>
+          <li><a href="../become-a-worker/">Become a Worker</a></li>
+          <li><a href="../about/">About</a></li>
+        </ul>
+
+        <div class="navbar__actions" data-auth-actions>
+          <a href="../login/" class="btn btn--ghost">Login</a>
+          <a href="../register/" class="btn btn--outline">Register</a>
+          <a href="../workers/" class="btn btn--primary">Hire a Worker</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ============ MAIN CONTENT ============ -->
+  <main id="main-content" class="account-page-main" style="max-width: 800px; margin: 2rem auto; padding: 0 1rem;">
+
+    <div id="account-loading" class="workers-state-block" style="text-align: center; padding: 3rem 1rem;">
+      <p style="color: #64748b;">Loading account details…</p>
+    </div>
+
+    <!-- Client View -->
+    <div id="account-client-view" hidden>
+      <div class="account-card">
+        <h1 style="font-size: 1.75rem; margin-top: 0; margin-bottom: 0.5rem;">Welcome, <span id="client-name">Client</span></h1>
+        <p style="color: #64748b; margin-bottom: 1.5rem;"><span id="client-email"></span> &bull; Client Account</p>
+        <p style="font-size: 1.05rem; line-height: 1.6; color: #334155; margin-bottom: 1.5rem;">
+          You can browse our directory of local verified and skilled workers, view their trade qualifications, and reveal direct contact information for hiring.
+        </p>
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+          <a href="../workers/" class="btn btn--primary">Browse Worker Directory</a>
+          <a href="../about/" class="btn btn--outline">How Trust Works</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Worker View -->
+    <div id="account-worker-view" hidden>
+      <div class="account-card">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
+          <div>
+            <h1 style="font-size: 1.75rem; margin-top: 0; margin-bottom: 0.25rem;"><span id="worker-name">Worker</span></h1>
+            <p style="color: #64748b; margin: 0;"><span id="worker-email"></span> &bull; Worker Profile</p>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.75rem; background: #f8fafc; padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid #e2e8f0;">
+            <span style="font-size: 0.9rem; font-weight: 500;">Status:</span>
+            <button type="button" role="switch" aria-checked="true" aria-label="Toggle availability for work" id="availability-switch" class="switch switch--active">
+              <span class="switch__thumb" aria-hidden="true"></span>
+            </button>
+            <span id="availability-status" style="font-size: 0.85rem; color: #475569; font-weight: 500;">Available today</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Identity Verification Card -->
+      <div id="kyc-card" class="account-card"></div>
+
+      <!-- Worker Edit Profile Card -->
+      <div class="account-card">
+        <h2 style="font-size: 1.35rem; margin-top: 0; margin-bottom: 1rem;">Edit Your Profile</h2>
+
+        <div id="edit-form-msg" role="alert" class="form-alert" style="padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1rem; font-size: 0.9rem;" hidden></div>
+
+        <form id="worker-edit-form" novalidate>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+            <div class="form-group">
+              <label for="edit-location" style="display: block; font-weight: 500; margin-bottom: 0.5rem;">Town / Area</label>
+              <input type="text" id="edit-location" name="location_area" list="kenya-cities" class="form-control" style="width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 1rem;" required>
+              <datalist id="kenya-cities">
+                <option value="Kisumu"></option>
+                <option value="Nairobi"></option>
+                <option value="Mombasa"></option>
+                <option value="Nakuru"></option>
+                <option value="Eldoret"></option>
+              </datalist>
+            </div>
+            <div class="form-group">
+              <label for="edit-years" style="display: block; font-weight: 500; margin-bottom: 0.5rem;">Years Experience</label>
+              <input type="number" id="edit-years" name="years_experience" min="0" max="60" class="form-control" style="width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 1rem;">
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 1.25rem;">
+            <label for="edit-skills" style="display: block; font-weight: 500; margin-bottom: 0.5rem;">Trades & Skills (Select all that apply)</label>
+            <select id="edit-skills" multiple class="form-control" style="width: 100%; padding: 0.5rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; min-height: 100px;">
+              <option value="1">Electrician</option>
+              <option value="2">Plumber</option>
+              <option value="3">Carpenter</option>
+              <option value="4">Painter</option>
+              <option value="5">Mechanic</option>
+              <option value="6">Cleaner</option>
+              <option value="7">Gardener</option>
+              <option value="8">Security Guard</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 1.5rem;">
+            <label for="edit-bio" style="display: block; font-weight: 500; margin-bottom: 0.5rem;">Bio & Experience Summary</label>
+            <textarea id="edit-bio" name="bio" rows="3" class="form-control" style="width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem;" maxlength="1000"></textarea>
+          </div>
+
+          <button type="submit" class="btn btn--primary">Save Profile Changes</button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="site-footer" role="contentinfo" aria-label="Site footer">
+    <div class="site-footer__brand">
+      <p class="site-footer__logo">TrustWera</p>
+      <p class="site-footer__tagline">Trusted Hands. Local Opportunities.</p>
+    </div>
+
+    <nav class="site-footer__links" aria-label="Footer navigation">
+      <h3>Quick Links</h3>
+      <ul>
+        <li><a href="../">Home</a></li>
+        <li><a href="../workers/">Find Workers</a></li>
+        <li><a href="../become-a-worker/">Become a Worker</a></li>
+        <li><a href="../about/">About</a></li>
+      </ul>
+    </nav>
+
+    <div class="site-footer__contact">
+      <h3>Contact</h3>
+      <p><a href="mailto:hello@trustwera.example">hello@trustwera.example</a></p>
+    </div>
+
+    <div class="site-footer__social">
+      <h3>Follow</h3>
+      <ul class="social-icons">
+        <li><a href="https://facebook.com/trustwera" target="_blank" rel="noopener noreferrer" aria-label="TrustWera on Facebook">FB</a></li>
+        <li><a href="https://instagram.com/trustwera" target="_blank" rel="noopener noreferrer" aria-label="TrustWera on Instagram">IG</a></li>
+        <li><a href="https://x.com/trustwera" target="_blank" rel="noopener noreferrer" aria-label="TrustWera on X">X</a></li>
+      </ul>
+    </div>
+
+    <p class="site-footer__copyright">&copy; 2026 TrustWera. Built for local communities.</p>
+  </footer>
+
+  <script src="../assets/js/config.js" defer></script>
+  <script src="../assets/js/auth-nav.js" defer></script>
+  <script src="../assets/js/account.js" defer></script>
+  <script src="../assets/js/script.js" defer></script>
+</body>
+</html>

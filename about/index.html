@@ -50,45 +50,50 @@
   </header>
 
   <!-- ============ MAIN CONTENT ============ -->
-  <main id="main-content" style="max-width: 800px; margin: 3rem auto; padding: 0 1rem; line-height: 1.7; color: #334155;">
-    <header style="margin-bottom: 2.5rem; text-align: center;">
-      <h1 style="font-size: 2.25rem; color: #0f172a; margin-bottom: 0.75rem;">About TrustWera</h1>
-      <p style="font-size: 1.15rem; color: #64748b; max-width: 600px; margin: 0 auto;">
-        Connecting local clients with skilled and casual workers across Kenyan neighborhoods with honesty and transparency.
-      </p>
+  <main id="main-content" class="about-page">
+    <header class="about-page__hero">
+      <h1>About TrustWera</h1>
+      <p>Connecting local clients with skilled and casual workers across Kenyan neighborhoods with honesty and transparency.</p>
     </header>
 
-    <section style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 2rem; margin-bottom: 2rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
-      <h2 style="color: #1e3a8a; margin-top: 0; font-size: 1.5rem;">How Trust Works</h2>
+    <section class="about-trust" aria-labelledby="how-trust-works">
+      <h2 id="how-trust-works" class="about-trust__title">How Trust Works</h2>
 
-      <h3 style="font-size: 1.15rem; color: #0f172a; margin-top: 1.5rem;">1. Verification is Optional</h3>
-      <p>
-        Any skilled or casual worker can create an account, list their trade skills, and be contacted by clients. We do not lock anyone out of earning a living. Workers who want an extra layer of trust can choose to verify their identity.
-      </p>
+      <div class="about-trust__grid">
+        <article class="about-trust__card">
+          <p class="about-trust__step">1</p>
+          <h3>Verification is Optional</h3>
+          <p>Any skilled or casual worker can create an account, list their trade skills, and be contacted by clients. We do not lock anyone out of earning a living. Workers who want an extra layer of trust can choose to verify their identity.</p>
+        </article>
 
-      <h3 style="font-size: 1.15rem; color: #0f172a; margin-top: 1.5rem;">2. What "ID Verified" Means (and Doesn't Mean)</h3>
-      <p>
-        When you see the <strong>ID Verified</strong> badge, it means a third-party KYC provider verified the worker's selfie against an official government identity document. It confirms the person listing the profile matches their real identity. It is <strong>not</strong> an endorsement or guarantee of job outcome, pricing, or workmanship.
-      </p>
+        <article class="about-trust__card">
+          <p class="about-trust__step">2</p>
+          <h3>What "ID Verified" Means (and Doesn't Mean)</h3>
+          <p>When you see the <strong>ID Verified</strong> badge, it means a third-party KYC provider verified the worker's selfie against an official government identity document. It confirms the person listing the profile matches their real identity. It is <strong>not</strong> an endorsement or guarantee of job outcome, pricing, or workmanship.</p>
+        </article>
 
-      <h3 style="font-size: 1.15rem; color: #0f172a; margin-top: 1.5rem;">3. Privacy and Data Protection</h3>
-      <p>
-        TrustWera never collects, views, or stores national ID numbers or document photos on our servers. The verification is conducted through a secure hosted flow directly with the KYC provider. We only record the verification status (verified/rejected), a provider reference code, and timestamps.
-      </p>
+        <article class="about-trust__card">
+          <p class="about-trust__step">3</p>
+          <h3>Privacy and Data Protection</h3>
+          <p>TrustWera never collects, views, or stores national ID numbers or document photos on our servers. The verification is conducted through a secure hosted flow directly with the KYC provider. We only record the verification status (verified/rejected), a provider reference code, and timestamps.</p>
+        </article>
 
-      <h3 style="font-size: 1.15rem; color: #0f172a; margin-top: 1.5rem;">4. Direct Contact & Anti-Scraping</h3>
-      <p>
-        To protect workers from automated data harvesting and spam, contact details (phone numbers and WhatsApp links) are only revealed to signed-in users. Signing up as a client is free and instant.
-      </p>
+        <article class="about-trust__card">
+          <p class="about-trust__step">4</p>
+          <h3>Direct Contact &amp; Anti-Scraping</h3>
+          <p>To protect workers from automated data harvesting and spam, contact details (phone numbers and WhatsApp links) are only revealed to signed-in users. Signing up as a client is free and instant.</p>
+        </article>
 
-      <h3 style="font-size: 1.15rem; color: #0f172a; margin-top: 1.5rem;">5. Direct Hiring (No In-App Payments Yet)</h3>
-      <p>
-        TrustWera is a directory connecting clients and workers. Once you reveal a worker's contact info, you speak with them directly, agree on scope and terms, and pay them directly upon job completion. There are no platform commissions or in-app payments.
-      </p>
+        <article class="about-trust__card">
+          <p class="about-trust__step">5</p>
+          <h3>Direct Hiring (No In-App Payments Yet)</h3>
+          <p>TrustWera is a directory connecting clients and workers. Once you reveal a worker's contact info, you speak with them directly, agree on scope and terms, and pay them directly upon job completion. There are no platform commissions or in-app payments.</p>
+        </article>
+      </div>
     </section>
 
-    <div style="text-align: center; margin: 2.5rem 0;">
-      <a href="../workers/" class="btn btn--primary" style="margin-right: 1rem;">Find Local Workers</a>
+    <div class="about-page__actions">
+      <a href="../workers/" class="btn btn--primary">Find Local Workers</a>
       <a href="../become-a-worker/" class="btn btn--outline">Join as a Worker</a>
     </div>
   </main>

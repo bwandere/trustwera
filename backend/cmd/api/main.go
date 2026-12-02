@@ -207,6 +207,7 @@ func setupRouter(pool *pgxpool.Pool, authService *auth.Service, authHandler *aut
 
 func main() {
 	_ = godotenv.Load()
+	_ = godotenv.Load("../.env")
 
 	jwtSecret := strings.TrimSpace(os.Getenv("JWT_SECRET"))
 	if len(jwtSecret) < 32 || strings.Contains(jwtSecret, "replace-with") || strings.Contains(jwtSecret, "CHANGE_ME") {

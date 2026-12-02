@@ -61,13 +61,6 @@
     <section class="welcome-hero" aria-labelledby="welcome-hero-heading">
       <div class="welcome-hero__container">
         <div class="welcome-hero__text">
-          <div class="welcome-hero__eyebrow">
-            <svg width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-              <path d="M10 3L4.5 8.5L2 6" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            <span>Verified Local Directory &bull; Kenya</span>
-          </div>
-
           <h1 id="welcome-hero-heading" class="welcome-hero__title">
             Find a trusted <span class="welcome-hero__rotating-word" aria-live="off">electrician</span> near you
           </h1>
@@ -79,28 +72,14 @@
           <div class="welcome-hero__ctas">
             <a href="workers/" class="btn btn--primary btn--large">Find a Worker</a>
             <a href="become-a-worker/" class="btn btn--outline btn--large">Join as a Worker</a>
-            <a href="login/" class="welcome-hero__signin-link">Sign in &rarr;</a>
+            <!-- <a href="login/" class="welcome-hero__signin-link">Sign in &rarr;</a> -->
           </div>
         </div>
-
-        <div class="welcome-hero__visual-wrap">
-          <!-- Floating Trade Chips with Parallax -->
-          <div class="floating-chip floating-chip--top-left" aria-hidden="true">
-            <span>⚡</span> Electricians Available
-          </div>
-          <div class="floating-chip floating-chip--mid-right" aria-hidden="true">
-            <span>🔧</span> Local Plumbers
-          </div>
-          <div class="floating-chip floating-chip--bottom-right" aria-hidden="true">
-            <span>✨</span> Trusted Cleaners
-          </div>
-
           <!-- Hero Image Card with Pointer Tilt & Fallback -->
           <div class="welcome-hero__visual">
             <div class="welcome-hero__card">
               <picture>
-                <source srcset="assets/images/hero-welcome.webp" type="image/webp">
-                <img src="assets/images/hero-welcome.jpg" alt="Skilled and casual workers in Kenyan communities" class="welcome-hero__img" width="560" height="340" fetchpriority="high" onerror="this.style.display='none'; if(this.parentElement.nextElementSibling) this.parentElement.nextElementSibling.style.display='flex';">
+                <img src="assets/images/hero-trades.jpg" alt="Skilled and casual workers in Kenyan communities" class="welcome-hero__img" width="560" height="340" fetchpriority="high" onerror="this.style.display='none'; if(this.parentElement.nextElementSibling) this.parentElement.nextElementSibling.style.display='flex';">
               </picture>
               <div class="welcome-hero__fallback" style="display: none;" aria-hidden="true">
                 <div style="font-size: 3rem; margin-bottom: 0.75rem;">🤝</div>
@@ -150,17 +129,17 @@
       <!-- Worker Panel -->
       <div id="audience-services-panel" class="audience-panel" role="tabpanel" aria-labelledby="audience-btn-services" hidden>
         <div class="audience-card">
-          <div class="audience-card__icon" aria-hidden="true">📍</div>
+          <div class="audience-card__icon" aria-hidden="true"></div>
           <h3>Reach Local Clients</h3>
           <p>Get listed in your neighborhood directory so nearby households and businesses can find and contact you easily.</p>
         </div>
         <div class="audience-card">
-          <div class="audience-card__icon" aria-hidden="true">⭐</div>
+          <div class="audience-card__icon" aria-hidden="true"></div>
           <h3>Optional Verification</h3>
           <p>Boost client trust and get featured higher in search results with an optional identity verification badge.</p>
         </div>
         <div class="audience-card">
-          <div class="audience-card__icon" aria-hidden="true">💰</div>
+          <div class="audience-card__icon" aria-hidden="true"></div>
           <h3>100% Direct Pay</h3>
           <p>Clients pay you directly upon completing the work. TrustWera charges zero commissions and zero hidden cuts.</p>
         </div>
@@ -194,28 +173,28 @@
 
       <div class="trade-pills" role="tablist" aria-label="Trades">
         <button type="button" class="trade-pill trade-pill--active" data-trade="electrician" role="tab" aria-selected="true">
-          <span aria-hidden="true">⚡</span> Electrician
+          <span aria-hidden="true"></span> Electrician
         </button>
         <button type="button" class="trade-pill" data-trade="plumber" role="tab" aria-selected="false">
-          <span aria-hidden="true">🔧</span> Plumber
+          <span aria-hidden="true"></span> Plumber
         </button>
         <button type="button" class="trade-pill" data-trade="carpenter" role="tab" aria-selected="false">
-          <span aria-hidden="true">🪚</span> Carpenter
+          <span aria-hidden="true"></span> Carpenter
         </button>
         <button type="button" class="trade-pill" data-trade="painter" role="tab" aria-selected="false">
-          <span aria-hidden="true">🎨</span> Painter
+          <span aria-hidden="true"></span> Painter
         </button>
         <button type="button" class="trade-pill" data-trade="mechanic" role="tab" aria-selected="false">
-          <span aria-hidden="true">🚗</span> Mechanic
+          <span aria-hidden="true"></span> Mechanic
         </button>
         <button type="button" class="trade-pill" data-trade="cleaner" role="tab" aria-selected="false">
-          <span aria-hidden="true">✨</span> Cleaner
+          <span aria-hidden="true"></span> Cleaner
         </button>
         <button type="button" class="trade-pill" data-trade="gardener" role="tab" aria-selected="false">
-          <span aria-hidden="true">🌿</span> Gardener
+          <span aria-hidden="true"></span> Gardener
         </button>
         <button type="button" class="trade-pill" data-trade="security" role="tab" aria-selected="false">
-          <span aria-hidden="true">🛡️</span> Security Guard
+          <span aria-hidden="true"></span> Security Guard
         </button>
       </div>
 
@@ -241,7 +220,6 @@
         <li class="timeline__step" role="listitem">
           <div class="timeline__marker" aria-hidden="true">
             <canvas class="timeline__canvas" aria-hidden="true"></canvas>
-            <span class="timeline__badge">1</span>
           </div>
           <h3>Search</h3>
           <p>Pick a trade and filter by your town or area to see nearby workers.</p>
@@ -249,7 +227,6 @@
         <li class="timeline__step" role="listitem">
           <div class="timeline__marker" aria-hidden="true">
             <canvas class="timeline__canvas" aria-hidden="true"></canvas>
-            <span class="timeline__badge">2</span>
           </div>
           <h3>Compare</h3>
           <p>Check experience, bio, availability status, and ID verification badges.</p>
@@ -257,7 +234,6 @@
         <li class="timeline__step" role="listitem">
           <div class="timeline__marker" aria-hidden="true">
             <canvas class="timeline__canvas" aria-hidden="true"></canvas>
-            <span class="timeline__badge">3</span>
           </div>
           <h3>Contact</h3>
           <p>Sign in to view direct phone numbers and WhatsApp links. Negotiate directly.</p>
@@ -278,7 +254,7 @@
         <div class="perk-card" tabindex="0" role="button" aria-label="Perk 1: ID Verified Badge. Click to flip.">
           <div class="perk-card__inner">
             <div class="perk-card__front">
-              <div class="perk-card__icon" aria-hidden="true">🛡️</div>
+              <div class="perk-card__icon" aria-hidden="true"></div>
               <h3>"ID Verified" Badge</h3>
               <p style="color: #64748b; font-size: 0.95rem; margin: 0;">Show clients your identity was confirmed by a trusted KYC provider.</p>
               <span class="perk-card__hint">Click / tap to learn more &rarr;</span>
@@ -293,7 +269,7 @@
         <div class="perk-card" tabindex="0" role="button" aria-label="Perk 2: Higher Search Ranking. Click to flip.">
           <div class="perk-card__inner">
             <div class="perk-card__front">
-              <div class="perk-card__icon" aria-hidden="true">📈</div>
+              <div class="perk-card__icon" aria-hidden="true"></div>
               <h3>Higher Ranking</h3>
               <p style="color: #64748b; font-size: 0.95rem; margin: 0;">Verified workers appear above unverified workers in search results.</p>
               <span class="perk-card__hint">Click / tap to learn more &rarr;</span>
@@ -308,7 +284,7 @@
         <div class="perk-card" tabindex="0" role="button" aria-label="Perk 3: Verified-Only Filter. Click to flip.">
           <div class="perk-card__inner">
             <div class="perk-card__front">
-              <div class="perk-card__icon" aria-hidden="true">🎯</div>
+              <div class="perk-card__icon" aria-hidden="true"></div>
               <h3>Verified-Only Filter</h3>
               <p style="color: #64748b; font-size: 0.95rem; margin: 0;">Stay visible when clients specifically search for verified workers.</p>
               <span class="perk-card__hint">Click / tap to learn more &rarr;</span>
@@ -422,7 +398,7 @@
   </footer>
 
   <script src="assets/js/config.js" defer></script>
-  <script src="assets/js/api.js" defer></script>
+  <script src="assets/js/api.js" defer></script> <!-- <source srcset="assets/images/hero-welcome.webp" type="image/webp"> -->
   <script src="assets/js/auth-nav.js" defer></script>
   <script src="assets/js/welcome.js" defer></script>
   <script src="assets/js/how-it-works-3d.js" defer></script>

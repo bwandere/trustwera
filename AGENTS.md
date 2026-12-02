@@ -39,23 +39,22 @@ this file is the condensed, current-state version of it.
 
 ```
 trustwera-main/
-├── index.html                    # landing page — DONE
-├── assets/css/style.css
-├── assets/js/script.js
-├── cmd/api/main.go                # API & static server — wired with auth & workers
-├── db/migrations/
-│   ├── 0001_init_schema.sql       # DONE — users, worker_profiles, skills,
-│   │                               worker_skills + skill seed data
-│   └── 0002_add_user_full_name.sql # DONE — add full_name to users table
-├── docker-compose.yml              # DONE — local Postgres for dev
-├── .env.example                    # DONE — DATABASE_URL, PORT, JWT_SECRET, ALLOWED_ORIGIN
-├── internal/
-│   ├── auth/                       # DONE — model, repo, service, handler, middleware
-│   ├── db/db.go                    # DONE — pgx connection pool
-│   └── worker/                     # DONE — model, repo, service, handler
-├── workers/index.html              # Find Workers page
-├── workers/profile.html            # Worker Profile page
-└── become-a-worker/index.html      # Become a Worker page
+├── frontend/                     # Static frontend (Vercel/static deploy)
+│   ├── index.html
+│   ├── assets/
+│   ├── workers/ about/ account/ ...
+├── backend/                      # Go API/server
+│   ├── cmd/api/main.go           # API & static server — wired with auth & workers
+│   ├── internal/
+│   │   ├── auth/
+│   │   ├── db/db.go
+│   │   └── worker/
+│   ├── db/migrations/
+│   ├── go.mod
+│   └── go.sum
+├── vercel.json                   # Vercel config (outputDirectory=frontend, /api proxy)
+├── docker-compose.yml
+└── .env.example                  # DATABASE_URL, PORT, JWT_SECRET, ALLOWED_ORIGIN
 ```
 
 ## Milestone tracker
@@ -66,14 +65,14 @@ trustwera-main/
 
 - [x] `db/migrations/0001_init_schema.sql`
 - [x] `docker-compose.yml` — local Postgres for dev
-- [x] `.env.example` — `DATABASE_URL`, `PORT`
+- [x] `.env.example` — `DATABASE_URL`, `PORT` (default 8082)
 - [x] `internal/db/db.go` — pgx pool, `Connect()`/`Close()`
 - [x] `internal/worker/model.go` — `WorkerProfile`, `Skill` structs
 - [x] `internal/worker/repository.go` — interface + Postgres impl:
       `Create`, `GetByID`, `List(filters)`
 - [x] `internal/worker/service.go` — validation/orchestration
 - [x] `internal/worker/handler.go` — HTTP handlers
-- [x] Wire into `cmd/api/main.go` (keep serving the static landing page too)
+- [x] Wire into `backend/cmd/api/main.go` (serves `frontend/` static pages too)
 - [x] `GET /api/workers?trade=&location=&available=` — search & filtering
 - [x] `POST /api/workers` — create profile (authenticated worker role required)
 - [x] `GET /api/workers/{id}` — fetch one profile (phone hidden from signed-out requests)

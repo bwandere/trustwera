@@ -12,27 +12,32 @@ The landing page and Find Workers directory are built, featuring live search fil
 ## Deploying the Frontend to Vercel
 
 The static frontend is configured for deployment to Vercel:
-- **Root-level Static Deployment**: No build command, no framework preset (configured as "Other"), serving static assets directly from repository root.
+- **Static Deployment**: Vercel serves `frontend/` via `outputDirectory` (no build step, framework preset "Other").
 - **Configuration (`vercel.json`)**: Configured with `cleanUrls: true`, asset caching, and security headers (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`).
-- **API Proxying**: Requests to `/api/*` are proxied to the external Go API via rewrite rules in `vercel.json`. The frontend uses relative paths (`API_BASE: ''`), keeping the browser on the same origin to eliminate CORS issues.
-- **Backend Hosting Requirement**: The Go backend (`cmd/api`) requires a persistent runtime with PostgreSQL (e.g., Render, Fly.io, or Railway) and cannot run serverlessly on Vercel.
+- **API Proxying**: `/api/*` is proxied to the external Go API via `vercel.json`. Frontend uses relative API paths (`API_BASE: ""`) to stay same-origin.
+- **Backend Hosting Requirement**: The Go backend (`backend/cmd/api`) requires a persistent runtime with PostgreSQL (e.g., Render, Fly.io, or Railway) and cannot run serverlessly on Vercel.
  
 ## Project Structure
- 
+
 ```
 trustwera/
-├── index.html              Landing page markup
-├── assets/
-│   ├── css/style.css       All styling (design tokens + components)
-│   ├── js/script.js        Mobile nav, sticky header, scroll reveal
-│   ├── images/              Raster images (hero art, etc.)
-│   └── icons/               SVG icons
-├── cmd/
-│   └── api/main.go         Minimal Go server — serves the static frontend
-├── go.mod
+├── frontend/                 # Static frontend (served by Go, deployable to Vercel)
+│   ├── index.html
+│   ├── 404.html
+│   ├── assets/
+│   ├── workers/ about/ account/ become-a-worker/ home/ login/ register/
+│   └── ...
+├── backend/                  # Go API and server
+│   ├── cmd/api/main.go       # Serves frontend + API
+│   ├── internal/
+│   ├── db/migrations/
+│   ├── go.mod
+│   └── go.sum
+├── docker-compose.yml        # Local Postgres
+├── vercel.json               # Vercel static config (outputDirectory=frontend)
 └── README.md
 ```
- 
+
 The frontend is deliberately decoupled from the Go backend: `index.html` and
 `assets/` can be opened directly in a browser with no server at all. The Go
 server in `cmd/api/` just serves those same files over HTTP — nothing more,
@@ -60,14 +65,14 @@ Apply migrations in order:
 
 ### 1. Using Docker (`docker exec`)
 ```bash
-docker exec -i trustwera_db psql -U postgres -d trustwera < db/migrations/0001_init_schema.sql
-docker exec -i trustwera_db psql -U postgres -d trustwera < db/migrations/0002_add_user_full_name.sql
+docker exec -i trustwera_db psql -U postgres -d trustwera < backend/db/migrations/0001_init_schema.sql
+docker exec -i trustwera_db psql -U postgres -d trustwera < backend/db/migrations/0002_add_user_full_name.sql
 ```
 
 ### 2. Using plain `psql`
 ```bash
-psql "$DATABASE_URL" -f db/migrations/0001_init_schema.sql
-psql "$DATABASE_URL" -f db/migrations/0002_add_user_full_name.sql
+psql "$DATABASE_URL" -f backend/db/migrations/0001_init_schema.sql
+psql "$DATABASE_URL" -f backend/db/migrations/0002_add_user_full_name.sql
 ```
 
 ## Running It
@@ -78,16 +83,15 @@ psql "$DATABASE_URL" -f db/migrations/0002_add_user_full_name.sql
 - `.env` configured with `DATABASE_URL` and `JWT_SECRET` (at least 32 characters)
 
 ```bash
-go run ./cmd/api
+go run ./backend/cmd/api
 ```
  
-Then visit `http://localhost:8080`.
+Then visit `http://localhost:8082` (or your configured `PORT`).
  
-The port can be overridden with the `PORT` environment variable if `8080` is
-already in use:
- 
+Default is `8082`; override with `PORT`:
+
 ```bash
-PORT=3000 go run ./cmd/api
+PORT=3000 go run ./backend/cmd/api
 ```
  
 ## Tech Stack

@@ -95,3 +95,21 @@
  
     revealTargets.forEach(el => observer.observe(el));
 })();
+// About trust cards toggle
+(function() {
+    const toggles = document.querySelectorAll('.about-trust__toggle');
+    if (!toggles.length) return;
+
+    toggles.forEach(toggle => {
+        toggle.addEventListener('click', () => {
+            const expanded = toggle.getAttribute('aria-expanded') === 'true';
+            const panelId = toggle.getAttribute('aria-controls');
+            const panel = panelId ? document.getElementById(panelId) : null;
+            const card = toggle.closest('.about-trust__card');
+
+            toggle.setAttribute('aria-expanded', String(!expanded));
+            if (panel) panel.hidden = expanded;
+            if (card) card.classList.toggle('is-open', !expanded);
+        });
+    });
+})();

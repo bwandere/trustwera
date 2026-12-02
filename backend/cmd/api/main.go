@@ -281,6 +281,12 @@ func webRoot() string {
 	if root := os.Getenv("WEB_ROOT"); root != "" {
 		return root
 	}
+	candidates := []string{"./frontend", "../frontend", "."}
+	for _, c := range candidates {
+		if info, err := os.Stat(filepath.Join(c, "index.html")); err == nil && !info.IsDir() {
+			return c
+		}
+	}
 	return "."
 }
 
@@ -288,5 +294,5 @@ func port() string {
 	if p := os.Getenv("PORT"); p != "" {
 		return p
 	}
-	return "8080"
+	return "8082"
 }

@@ -12,3 +12,4 @@ LICENSE
 *.test
 .git
 .gitignore
+backend/
